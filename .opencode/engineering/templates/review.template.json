@@ -1,0 +1,8 @@
+{
+  "finding_id": "F-001",
+  "verdict": "approved",
+  "notes": "What was independently inspected and why the fix is acceptable / what must change.",
+  "checks": ["Read fix diff in path/to/file.ts", "Read QA test tests/path/file.test.ts"],
+  "blocking_issues": [],
+  "commands_run": []
+}

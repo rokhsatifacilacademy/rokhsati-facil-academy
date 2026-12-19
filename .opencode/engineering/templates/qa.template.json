@@ -1,0 +1,16 @@
+{
+  "verdict": "pass",
+  "tests_added": ["tests/path/finding-name.test.ts"],
+  "tests_modified": [],
+  "commands_run": [
+    {
+      "command": "node --import tsx --test tests/path/finding-name.test.ts",
+      "status": "pass",
+      "output": "Replace with actual output: tests N, pass N, fail 0.",
+      "exit_code": 0
+    }
+  ],
+  "reproduces_issue": true,
+  "notes": "What the test asserts, why it fails on the old behavior / catches the bug, and why it validates the fix.",
+  "blocking_issues": []
+}

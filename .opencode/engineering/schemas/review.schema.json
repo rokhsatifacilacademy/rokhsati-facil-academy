@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rokhsati.local/schemas/review.schema.json",
+  "title": "Senior review or security retest handoff",
+  "type": "object",
+  "required": ["verdict", "notes"],
+  "properties": {
+    "finding_id": { "type": "string" },
+    "verdict": {
+      "type": "string",
+      "description": "Senior reviewers: approved | changes_requested. Security retest: pass | fail.",
+      "enum": ["approved", "changes_requested", "pass", "fail"]
+    },
+    "notes": { "type": "string", "minLength": 1 },
+    "checks": { "type": "array", "items": { "type": "string" } },
+    "blocking_issues": { "type": "array", "items": { "type": "string" } },
+    "commands_run": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command"],
+        "properties": {
+          "command": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["pass", "fail", "not_run", "not_applicable"] },
+          "output": { "type": "string" },
+          "exit_code": { "type": "integer" }
+        }
+      }
+    },
+    "recorded_by": { "type": "string" }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "verdict": "approved",
+  "notes": "What was independently verified across the whole run and why it is ready.",
+  "checks": ["Inspected all findings and rounds", "Reviewed verification outputs", "Checked residual risks"],
+  "blocking_issues": [],
+  "commands_run": []
+}

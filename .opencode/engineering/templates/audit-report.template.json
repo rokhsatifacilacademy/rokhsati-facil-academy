@@ -1,0 +1,23 @@
+{
+  "agent": "security-engineer",
+  "run_id": "REPLACE_WITH_RUN_ID",
+  "scope": "Describe what was audited and the authorization boundary.",
+  "coverage": ["Area reviewed 1", "Area reviewed 2"],
+  "limitations": ["Static analysis only; no live environment was accessed."],
+  "findings": [
+    {
+      "title": "Short specific finding title",
+      "category": "security",
+      "severity": "High",
+      "description": "What is wrong, which control fails, and the risk.",
+      "affected_files": ["path/to/affected-file.ts"],
+      "location": { "file": "path/to/affected-file.ts", "line": 42 },
+      "attack_scenario": "Who can do what, step by step, and the resulting impact.",
+      "evidence": "Exact code path and lines. Label static vs executed; include safe PoC or command + actual output if executed.",
+      "recommendation": "Concrete remediation.",
+      "cwe": "CWE-000",
+      "priority_suggested": "P1",
+      "assignee_suggested": "backend-engineer"
+    }
+  ]
+}
