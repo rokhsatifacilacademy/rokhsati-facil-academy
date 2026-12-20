@@ -206,7 +206,10 @@ function CourseForm({
         return;
       }
       toast.success(course ? t("courses.saved") : t("courses.created"));
-      const createdId = !course && "id" in result ? result.id : undefined;
+      const createdId =
+        !course && "id" in result && typeof result.id === "string"
+          ? result.id
+          : undefined;
       onDone(createdId);
       router.refresh();
     } catch (error) {
@@ -568,7 +571,12 @@ function CourseThumbnailPanel({
       return;
     }
     if (file.size > maxBytes) {
-      toast.error(t("coursesManager.thumbnail.errors.tooLarge" as never, { maxSize: maxLabel }));
+      toast.error(
+        (t as (key: string, values?: Record<string, unknown>) => string)(
+          "coursesManager.thumbnail.errors.tooLarge",
+          { maxSize: maxLabel },
+        ),
+      );
       return;
     }
 
@@ -597,7 +605,10 @@ function CourseThumbnailPanel({
         const key = THUMBNAIL_ERROR_KEYS[payload.error ?? ""] ?? "errors.unexpected";
         toast.error(
           key === "coursesManager.thumbnail.errors.tooLarge"
-            ? t(key as never, { maxSize: maxLabel })
+            ? (t as (key: string, values?: Record<string, unknown>) => string)(
+                key,
+                { maxSize: maxLabel },
+              )
             : t(key as never),
         );
       }
