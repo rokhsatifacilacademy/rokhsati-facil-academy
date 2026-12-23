@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rokhsati.local/schemas/finding.schema.json",
+  "title": "Engineering finding",
+  "type": "object",
+  "required": ["title", "category", "description", "recommendation"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "security",
+        "backend",
+        "frontend",
+        "database",
+        "devops",
+        "testing",
+        "performance",
+        "architecture",
+        "reliability",
+        "documentation",
+        "other"
+      ]
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "recommendation": { "type": "string", "minLength": 1 },
+    "remediation": { "type": "string", "minLength": 1, "description": "Alias for recommendation." },
+    "severity": { "type": "string", "enum": ["Critical", "High", "Medium", "Low"] },
+    "priority_suggested": { "type": "string", "enum": ["P0", "P1", "P2", "P3"] },
+    "assignee_suggested": {
+      "type": "string",
+      "enum": [
+        "backend-engineer",
+        "frontend-engineer",
+        "database-engineer",
+        "devops-engineer",
+        "qa-testing-engineer"
+      ]
+    },
+    "affected_files": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "location": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["file"],
+          "properties": {
+            "file": { "type": "string", "minLength": 1 },
+            "line": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "minLength": 1 }] }
+          },
+          "additionalProperties": false
+        },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "attack_scenario": { "type": "string", "minLength": 1 },
+    "evidence": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        { "type": "object" }
+      ]
+    },
+    "cwe": { "type": "string" },
+    "cvss": { "type": "string" },
+    "security_relevant": { "type": "boolean" },
+    "priority": { "type": "string", "enum": ["P0", "P1", "P2", "P3"] },
+    "round": { "type": "integer", "minimum": 0 },
+    "notes": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "const": "security" } }, "required": ["category"] },
+      "then": {
+        "required": ["severity", "attack_scenario", "evidence", "location"],
+        "properties": {
+          "location": {
+            "type": "object",
+            "required": ["file", "line"],
+            "properties": {
+              "file": { "type": "string", "minLength": 1 },
+              "line": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "minLength": 1 }] }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

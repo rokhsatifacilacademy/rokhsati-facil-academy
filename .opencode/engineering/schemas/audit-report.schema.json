@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rokhsati.local/schemas/audit-report.schema.json",
+  "title": "Audit report artifact (audit/<agent>.json)",
+  "type": "object",
+  "required": ["agent", "findings"],
+  "properties": {
+    "agent": {
+      "type": "string",
+      "enum": [
+        "backend-engineer",
+        "frontend-engineer",
+        "database-engineer",
+        "devops-engineer",
+        "qa-testing-engineer",
+        "senior-software-architect",
+        "senior-production-engineer",
+        "security-engineer"
+      ]
+    },
+    "run_id": { "type": "string" },
+    "scope": { "type": "string" },
+    "coverage": { "type": "array", "items": { "type": "string" } },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "threat_model": { "type": "object" },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "./finding.schema.json" }
+    }
+  }
+}

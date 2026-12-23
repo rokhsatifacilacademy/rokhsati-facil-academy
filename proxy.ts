@@ -1,0 +1,13 @@
+import createMiddleware from "next-intl/middleware";
+
+import { routing } from "./i18n/routing";
+
+/**
+ * Locale routing only. Real authentication and authorization live in the
+ * server-side guards added in Phase 2; proxy redirects are never an auth boundary.
+ */
+export default createMiddleware(routing);
+
+export const config = {
+  matcher: ["/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
+};

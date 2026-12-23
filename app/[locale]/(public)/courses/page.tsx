@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import { BookOpen, Clock3, Lock, PlayCircle, Unlock } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Link } from "@/i18n/navigation";
+import { getPublishedCatalog, type CatalogLesson } from "@/lib/data/academy";
+import { durationInMinutes, formatDuration } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export const instant = false;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Public.courses");
+
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+  };
+}
+
+export default async function CoursesPage() {
+  const t = await getTranslations("Public.courses");
+  const catalog = await getPublishedCatalog();
+
+  return (
+    <div className="bg-background py-12 sm:py-16">
+      <div className="container-page flex flex-col gap-10">
+        <header className="max-w-3xl">
+          <p className="text-overline font-semibold text-primary uppercase">{t("eyebrow")}</p>
+          <h1 className="mt-2 text-h1 font-semibold text-foreground">{t("title")}</h1>
+          <p className="mt-4 text-body-lg text-muted-foreground">{t("description")}</p>
+        </header>
+
+        {catalog.courses.length === 0 ? (
+          <Card className="flex flex-col items-center gap-4 p-8 text-center sm:p-12">
+            <span
+              aria-hidden="true"
+              className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary"
+            >
+              <BookOpen className="size-5" />
+            </span>
+            <h2 className="text-h2 font-semibold text-foreground">{t("emptyTitle")}</h2>
+            <p className="max-w-md text-small text-muted-foreground">{t("emptyBody")}</p>
+          </Card>
+        ) : (
+          <>
+            <div className="flex flex-col gap-12">
+              {catalog.courses.map((course) => (
+                <section key={course.id} aria-labelledby={`course-${course.id}`}>
+                  <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="max-w-3xl">
+                      <h2
+                        id={`course-${course.id}`}
+                        className="text-h2 font-semibold text-foreground"
+                      >
+                        {course.title}
+                      </h2>
+                      {course.description ? (
+                        <p className="mt-2 text-body text-muted-foreground">{course.description}</p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">
+                        {t("lessonsCount", { count: course.totalLessons })}
+                      </Badge>
+                      <Badge variant="success">
+                        {t("freeLessonsCount", { count: course.availableLessons })}
+                      </Badge>
+                      <Badge variant="outline">
+                        {t("lockedLessonsCount", { count: course.lockedLessons })}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {course.lessons.length === 0 ? (
+                    <p className="mt-5 text-small text-muted-foreground">{t("emptyLessons")}</p>
+                  ) : (
+                    <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                      {course.lessons.map((lesson, index) => (
+                        <CourseLessonCard key={lesson.id} lesson={lesson} position={index + 1} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
+            <p className="text-small text-muted-foreground">{t("guestHint")}</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function CourseLessonCard({ lesson, position }: { lesson: CatalogLesson; position: number }) {
+  const t = await getTranslations("Public.courses");
+  const minutes = durationInMinutes(lesson.durationSeconds);
+  const durationLabel = minutes
+    ? t("durationMinutes", { minutes })
+    : formatDuration(lesson.durationSeconds);
+
+  return (
+    <li>
+      <Card className="flex h-full flex-col overflow-hidden p-0">
+        <div className="relative aspect-video w-full overflow-hidden bg-primary">
+          {lesson.thumbnailUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={lesson.thumbnailUrl}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex size-full items-center justify-center bg-secondary text-primary"
+            >
+              <PlayCircle className="size-10" />
+            </div>
+          )}
+          <span className="absolute start-3 top-3">
+            <Badge variant={lesson.isFree ? "success" : "secondary"}>
+              {lesson.isFree ? (
+                <Unlock className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="size-3.5" aria-hidden="true" />
+              )}
+              {lesson.isFree ? t("freeLabel") : t("lockedLabel")}
+            </Badge>
+          </span>
+        </div>
+
+        <div className="flex flex-1 flex-col p-5">
+          <p className="text-caption text-muted-foreground">
+            {t("lessonNumber", { number: lesson.lessonOrder || position })}
+            {durationLabel ? (
+              <>
+                {" · "}
+                <span className="inline-flex items-center gap-1">
+                  <Clock3 className="size-3.5" aria-hidden="true" />
+                  {durationLabel}
+                </span>
+              </>
+            ) : null}
+          </p>
+          <h3 className="mt-1.5 text-h3 font-semibold text-foreground">{lesson.title}</h3>
+          {lesson.description ? (
+            <p className="mt-2 flex-1 text-small text-muted-foreground">{lesson.description}</p>
+          ) : (
+            <div className="flex-1" />
+          )}
+          <div className="mt-5">
+            <Link
+              href={`/courses/${lesson.id}`}
+              className={cn(buttonVariants({ variant: lesson.isFree ? "default" : "outline" }))}
+            >
+              {lesson.isFree ? (
+                <PlayCircle className="size-4" aria-hidden="true" />
+              ) : (
+                <Lock className="size-4" aria-hidden="true" />
+              )}
+              <span>{t("watchCta")}</span>
+            </Link>
+          </div>
+        </div>
+      </Card>
+    </li>
+  );
+}

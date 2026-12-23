@@ -1,0 +1,45 @@
+{
+  "stage": "pre-review",
+  "checks": [
+    {
+      "kind": "messages",
+      "name": "npm run check:messages",
+      "command": "npm run check:messages",
+      "status": "pass",
+      "output": "Replace with actual output excerpt."
+    },
+    {
+      "kind": "typecheck",
+      "name": "npm run typecheck",
+      "command": "npm run typecheck",
+      "status": "pass",
+      "output": "Replace with actual output excerpt."
+    },
+    {
+      "kind": "lint",
+      "name": "npm run lint",
+      "command": "npm run lint",
+      "status": "pass",
+      "output": "Replace with actual output excerpt."
+    },
+    {
+      "kind": "format",
+      "name": "npm run format:check",
+      "command": "npm run format:check",
+      "status": "pass",
+      "output": "Replace with actual output excerpt."
+    },
+    {
+      "kind": "build",
+      "name": "npm run build",
+      "command": "npm run build",
+      "status": "pass",
+      "output": "Replace with actual output excerpt."
+    }
+  ],
+  "not_run": [
+    { "name": "unit/integration tests", "reason": "No test script/runner is configured in package.json." }
+  ],
+  "blocking_issues": [],
+  "notes": ""
+}

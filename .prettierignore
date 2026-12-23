@@ -1,0 +1,12 @@
+.next
+.dist
+.opencode
+node_modules
+out
+build
+coverage
+prompts
+package-lock.json
+next-env.d.ts
+messages/*.d.json.ts
+*.md
