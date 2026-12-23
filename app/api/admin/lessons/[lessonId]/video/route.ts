@@ -73,7 +73,8 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
     try {
       form = await request.formData();
     } catch {
-      return apiError(400, "invalidUpload");
+      // The multipart body was too large for the server to parse.
+      return apiError(413, "tooLarge");
     }
 
     const file = form.get("file");

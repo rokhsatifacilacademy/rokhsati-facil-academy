@@ -47,38 +47,38 @@ function FaqAccordion({ items, label }: FaqAccordionProps) {
       role="group"
       aria-label={label}
       data-faq-accordion
-      className="rounded-xl border border-border bg-surface p-2"
+      className="max-w-3xl mx-auto space-y-3"
     >
-      <div className="divide-y divide-border">
-        {items.map((item, index) => {
-          const isOpen = openId === item.id;
-          const triggerId = `${baseId}-faq-trigger-${item.id}`;
-          const panelId = `${baseId}-faq-panel-${item.id}`;
+      {items.map((item, index) => {
+        const isOpen = openId === item.id;
+        const triggerId = `${baseId}-faq-trigger-${item.id}`;
+        const panelId = `${baseId}-faq-panel-${item.id}`;
 
-          return (
-            <div key={item.id}>
-              <h3>
-                <button
-                  type="button"
-                  id={triggerId}
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  data-faq-trigger
-                  onClick={() => setOpenId(isOpen ? null : item.id)}
-                  onKeyDown={(event) => handleKeyDown(event, index)}
-                  className="flex w-full items-center justify-between gap-4 rounded-lg px-4 py-4 text-start text-body font-semibold text-foreground transition-colors hover:bg-muted/60"
-                >
-                  <span>{item.question}</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={cn(
-                      "size-4 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
-                      isOpen && "rotate-180",
-                    )}
-                  />
-                </button>
-              </h3>
-
+        return (
+          <div key={item.id}>
+            <div className="rounded-xl border border-brand-border-hairline bg-brand-surface-white shadow-xs">
+              <button
+                type="button"
+                id={triggerId}
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                data-faq-trigger
+                onClick={() => setOpenId(isOpen ? null : item.id)}
+                onKeyDown={(event) => handleKeyDown(event, index)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-4 rounded-xl border-b border-brand-border-hairline bg-brand-surface-white p-5 text-start text-body font-semibold text-brand-navy-deep transition-colors hover:bg-brand-section-tint",
+                  isOpen ? "border-b-0 rounded-b-none" : null,
+                )}
+              >
+                <span>{item.question}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-brand-navy-deep transition-transform duration-300 motion-reduce:transition-none",
+                    isOpen && "rotate-180",
+                  )}
+                />
+              </button>
               <div
                 id={panelId}
                 role="region"
@@ -91,13 +91,15 @@ function FaqAccordion({ items, label }: FaqAccordionProps) {
                 )}
               >
                 <div className="overflow-hidden">
-                  <p className="px-4 pb-4 text-small text-muted-foreground">{item.answer}</p>
+                  <p className="px-5 pb-5 text-small text-brand-text-muted-slate">
+                    {item.answer}
+                  </p>
                 </div>
               </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

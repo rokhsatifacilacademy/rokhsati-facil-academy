@@ -39,7 +39,14 @@
     "internal": "Interno",
     "notIndexed": "Sin indexar",
     "french": "Francés",
-    "signedInAs": "Sesión iniciada como {name}"
+    "signedInAs": "Sesión iniciada como {name}",
+    "permitLabel": "Permiso",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "create": "Crear",
+    "delete": "Eliminar"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
@@ -55,6 +62,20 @@
     "frenchShort": "FR"
   },
   "Public": {
+    "audioReviews": {
+      "eyebrow": "OPINIONES DE ALUMNOS",
+      "title": "Testimonios de voz reales, sin filtros.",
+      "description": "Escucha directamente a los alumnos de Rokhsati Fácil Academy compartir su preparación y experiencia, con transcripción integrada.",
+      "countSingle": "{count} testimonio de audio",
+      "countPlural": "{count} testimonios de audio",
+      "primaryCta": "Prueba gratuita",
+      "secondaryCta": "Descubrir el contenido",
+      "prevLabel": "Testimonio anterior",
+      "nextLabel": "Siguiente testimonio",
+      "transcriptLabel": "CC • Transcripción",
+      "playLabel": "Reproducir testimonio",
+      "pauseLabel": "Pausar"
+    },
     "nav": {
       "home": "Inicio",
       "doros": "Cursos",
@@ -66,7 +87,8 @@
       "honesty": "Qué es esto",
       "login": "Iniciar sesión",
       "dashboard": "Panel de control",
-      "courses": "Cursos"
+      "courses": "Cursos",
+      "learn": "Cómo aprendemos"
     },
     "hero": {
       "eyebrow": "Permiso B · Árabe y español",
@@ -294,7 +316,9 @@
       "courseLessons": "Lecciones del curso",
       "durationMinutes": "{minutes} min",
       "emptyLessons": "Este curso todavía no tiene lecciones publicadas.",
-      "guestHint": "¿Ya tienes cuenta? Inicia sesión para ver todas las lecciones."
+      "guestHint": "¿Ya tienes cuenta? Inicia sesión para ver todas las lecciones.",
+      "comingSoon": "Próximamente — Permiso {permit}",
+      "comingSoonNote": "Se añadirá cuando la academia publique el curso."
     },
     "watch": {
       "metaTitle": "Lección",
@@ -324,6 +348,53 @@
       "signInToTrack": "Inicia sesión como estudiante para guardar tu progreso.",
       "completedNotice": "¡Has completado esta lección!",
       "videoRetry": "Reintentar"
+    },
+    "learnBand": {
+      "cards": {
+        "course": {
+          "title": "Curso",
+          "description": "Entender las normas de circulación en el idioma elegido, manteniendo la terminología española esencial."
+        },
+        "book": {
+          "title": "Libro",
+          "description": "Resúmenes de las lecciones y espacio para registrar el vocabulario aprendido."
+        },
+        "app": {
+          "title": "App y pruebas",
+          "description": "Tests de vocabulario, test por lección y simulacro de examen DGT."
+        }
+      },
+      "table": {
+        "headerTest": "Prueba",
+        "headerCorrection": "Corrección",
+        "termVocab": "Vocabulario",
+        "termTestPerLesson": "Test por lección",
+        "termDgt": "Simulacro DGT",
+        "row1Test": "por lección",
+        "row1Correction": "Corrección escrita de la palabra",
+        "row2Test": "Test por lección",
+        "row2Correction": "Vídeo educativo corto que explica la pregunta y la regla",
+        "row3Test": "30 preguntas / 30 minutos",
+        "row3Correction": "Al final, se muestran los errores y se explican en vídeo"
+      }
+    },
+    "courseBrowser": {
+      "curso": "Curso",
+      "lecciones": "Lecciones",
+      "episodes": "Episodios + vocabulario",
+      "episodeLabel": "Episodio {number}",
+      "progressTitle": "Progreso del curso",
+      "courseProgress": "{completed} de {total} lecciones",
+      "stateCompleted": "Visto",
+      "stateBegin": "Comenzar",
+      "stateResume": "Reanudar",
+      "vocabRow": "Lección de vocabulario",
+      "emptyCourses": "No hay cursos publicados aún"
+    },
+    "introVideo": {
+      "headline": "Conoce la academia Rokhsati Fácil",
+      "label": "Vídeo de presentación",
+      "unavailable": "El vídeo de presentación no está disponible actualmente."
     }
   },
   "Login": {
@@ -1108,7 +1179,8 @@
         "content": "Contenido web",
         "notifications": "Notificaciones",
         "settings": "Ajustes",
-        "profile": "Perfil del administrador"
+        "profile": "Perfil del administrador",
+        "audioReviews": "Testimonios de audio"
       }
     },
     "lessons": {
@@ -1559,7 +1631,13 @@
         "contentUpdated": "Contenido web actualizado",
         "notificationRead": "Notificación leída",
         "notificationDeleted": "Notificación eliminada",
-        "adminProfileUpdated": "Perfil de administrador actualizado"
+        "adminProfileUpdated": "Perfil de administrador actualizado",
+        "audioReviewCreated": "Testimonio de audio creado",
+        "audioReviewUpdated": "Testimonio de audio actualizado",
+        "audioReviewDeleted": "Testimonio de audio eliminado",
+        "audioReviewPublished": "Testimonio de audio publicado",
+        "audioReviewUnpublished": "Testimonio de audio despublicado",
+        "audioReviewReordered": "Testimonios de audio reordenados"
       }
     },
     "common": {
@@ -2528,6 +2606,133 @@
         "legacyEmpty": "No hay tests anteriores registrados.",
         "lastActivity": "Última actividad: {date} · Alta: {created}"
       }
+    },
+    "audioReviews": {
+      "metaTitle": "Gestión de testimonios de audio de estudiantes",
+      "metaDescription": "Crea, edita y elimina los testimonios de audio de estudiantes publicados en la página de inicio.",
+      "eyebrow": "Contenido",
+      "title": "Testimonios de audio de estudiantes",
+      "description": "Gestiona los testimonios de estudiantes con sus archivos de audio, tipos de permiso, orden y publicación.",
+      "createButton": "Añadir testimonio",
+      "searchLabel": "Buscar",
+      "searchPlaceholder": "Buscar por nombre de cliente o testimonio",
+      "resultsCount": "{count} testimonios",
+      "resultsFiltered": "Se encontraron {count} testimonios",
+      "empty": "Todavía no hay testimonios de audio. Añade el primero para comenzar.",
+      "emptyBody": "Puedes añadir un testimonio de audio nuevo desde el panel de administración.",
+      "emptyFiltered": "Ningún testimonio coincide con los filtros seleccionados.",
+      "columns": {
+        "review": "Testimonio",
+        "nationality": "Nacionalidad",
+        "permit": "Permiso",
+        "audio": "Audio",
+        "transcript": "Cita / Transcripción",
+        "order": "Orden",
+        "status": "Estado",
+        "created": "Creado",
+        "actions": "Acciones"
+      },
+      "publication": {
+        "published": "Publicado",
+        "draft": "Borrador",
+        "publish": "Publicar",
+        "unpublish": "Despublicar"
+      },
+      "form": {
+        "createTitle": "Nuevo testimonio de audio",
+        "editTitle": "Editar testimonio",
+        "createDescription": "Añade un nuevo testimonio de cliente con su archivo de audio y su tipo de permiso.",
+        "editDescription": "Actualiza los datos del testimonio, su archivo de audio y su estado.",
+        "detailsTitle": "Datos del testimonio",
+        "nameLabel": "Nombre del cliente",
+        "namePlaceholder": "Ejemplo: Ana García",
+        "nationalityLabel": "Nacionalidad",
+        "countryCodeLabel": "Código de país",
+        "permitTypeLabel": "Tipo de permiso",
+        "permitHint": "Categoría del permiso de conducir (A, B, C…)",
+        "cardThemeLabel": "Estilo de tarjeta",
+        "transcriptLabel": "Cita o transcripción breve (opcional)",
+        "transcriptPlaceholder": "Lo mejor que dijo el cliente sobre la academia…",
+        "transcriptOptional": "Opcional. Hasta 500 caracteres.",
+        "publicationLabel": "Publicación",
+        "displayOrderLabel": "Orden de visualización",
+        "displayOrderHint": "Los valores más altos se muestran primero",
+        "audioLabel": "Archivo de audio",
+        "audioHint": "MP3, WAV, M4A, OGG o WebM · máximo {maxSize}",
+        "selectedFile": "Archivo seleccionado",
+        "noAudio": "Sin audio",
+        "preview": "Vista previa",
+        "success": "Audio subido y verificado correctamente.",
+        "created": "Testimonio creado.",
+        "saved": "Cambios guardados.",
+        "errors": {
+          "audioRequired": "Sube un archivo de audio.",
+          "unexpected": "Ha ocurrido un error inesperado. Inténtalo de nuevo.",
+          "unsupportedType": "Tipo de archivo no admitido.",
+          "empty": "El archivo de audio está vacío.",
+          "tooLarge": "El archivo de audio es demasiado grande.",
+          "uploadFailed": "Error al subir el archivo de audio. Inténtalo de nuevo.",
+          "network": "Error de red. Comprueba tu conexión.",
+          "unauthorized": "No autorizado. Inicia sesión.",
+          "notFound": "Recurso no encontrado.",
+          "validation": "Corrige los errores indicados."
+        }
+      },
+      "upload": {
+        "dropzoneTitle": "Arrastra y suelta el archivo de audio aquí",
+        "dropzoneHint": "o",
+        "browse": "Seleccionar archivo",
+        "audioFormats": "MP3, WAV, M4A, OGG o WebM · máximo {maxSize}",
+        "selectedFile": "Archivo seleccionado",
+        "upload": "Subir",
+        "uploading": "Subiendo…",
+        "cancel": "Cancelar subida",
+        "cancelled": "Subida cancelada.",
+        "retry": "Reintentar",
+        "clear": "Quitar archivo",
+        "success": "Subido correctamente.",
+        "statusIdle": "Listo para subir",
+        "statusSelected": "Archivo seleccionado, sin subir",
+        "statusUploading": "Subiendo archivo…",
+        "statusProcessing": "Verificando y guardando…",
+        "statusSuccess": "Subida completada",
+        "statusError": "Error en la subida"
+      },
+      "deleteConfirmTitle": "¿Eliminar el testimonio?",
+      "deleteConfirmDescription": "Se eliminará el testimonio y su archivo de audio de forma permanente. Esta acción no se puede deshacer.",
+      "deleteSuccess": "Testimonio eliminado.",
+      "cardTheme": {
+        "primary": "Primario",
+        "accent": "Acento",
+        "secondary": "Secundario"
+      },
+      "permitLabel": "Permiso",
+      "countriesMa": "Marruecos",
+      "countriesEs": "España",
+      "countriesFr": "Francia",
+      "countriesDz": "Argelia",
+      "countriesTn": "Túnez",
+      "countriesEg": "Egipto",
+      "countriesSa": "Arabia Saudita",
+      "countriesAe": "Emiratos Árabes Unidos",
+      "countriesQa": "Catar",
+      "countriesKw": "Kuwait",
+      "countriesOm": "Omán",
+      "countriesBh": "Bahrein",
+      "countriesJo": "Jordania",
+      "countriesLb": "Líbano",
+      "countriesPs": "Palestina",
+      "countriesTr": "Turquía",
+      "countriesDe": "Alemania",
+      "countriesIt": "Italia",
+      "countriesNl": "los Países Bajos",
+      "countriesBe": "Bélgica",
+      "countriesCh": "Suiza",
+      "countriesUs": "Estados Unidos",
+      "countriesCa": "Canadá",
+      "countriesGb": "Reino Unido",
+      "countriesBr": "Brasil",
+      "countriesMx": "México"
     }
   }
 }

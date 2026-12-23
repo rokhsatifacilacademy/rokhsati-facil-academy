@@ -75,7 +75,7 @@ import type {
 import { formatBytes, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type SimpleResult = { ok: true } | { ok: false; error: string };
+type SimpleResult = { ok: true } | { ok: false, error: string };
 
 type AdminCoursesManagerProps = {
   courses: AdminCourse[];
@@ -206,10 +206,7 @@ function CourseForm({
         return;
       }
       toast.success(course ? t("courses.saved") : t("courses.created"));
-      const createdId =
-        !course && "id" in result && typeof result.id === "string"
-          ? result.id
-          : undefined;
+      const createdId = !course && "id" in result ? (result as { id?: string }).id : undefined;
       onDone(createdId);
       router.refresh();
     } catch (error) {
@@ -572,10 +569,7 @@ function CourseThumbnailPanel({
     }
     if (file.size > maxBytes) {
       toast.error(
-        (t as (key: string, values?: Record<string, unknown>) => string)(
-          "coursesManager.thumbnail.errors.tooLarge",
-          { maxSize: maxLabel },
-        ),
+        t("coursesManager.thumbnail.errors.tooLarge" as never, { maxSize: maxLabel } as never),
       );
       return;
     }
@@ -605,9 +599,9 @@ function CourseThumbnailPanel({
         const key = THUMBNAIL_ERROR_KEYS[payload.error ?? ""] ?? "errors.unexpected";
         toast.error(
           key === "coursesManager.thumbnail.errors.tooLarge"
-            ? (t as (key: string, values?: Record<string, unknown>) => string)(
-                key,
-                { maxSize: maxLabel },
+            ? t(
+                "coursesManager.thumbnail.errors.tooLarge" as never,
+                { maxSize: maxLabel } as never,
               )
             : t(key as never),
         );

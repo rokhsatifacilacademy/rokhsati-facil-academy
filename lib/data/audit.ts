@@ -63,6 +63,12 @@ export const AUDIT_ACTIONS = {
   notificationRead: "notification.read",
   notificationDeleted: "notification.deleted",
   adminProfileUpdated: "admin_profile.updated",
+  audioReviewCreated: "audio_review.created",
+  audioReviewUpdated: "audio_review.updated",
+  audioReviewDeleted: "audio_review.deleted",
+  audioReviewPublished: "audio_review.published",
+  audioReviewUnpublished: "audio_review.unpublished",
+  audioReviewReordered: "audio_review.reordered",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

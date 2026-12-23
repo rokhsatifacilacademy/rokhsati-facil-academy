@@ -264,7 +264,14 @@ function AdminMediaUploader({
         return;
       }
 
-      const code = (payload.error ?? "unexpected") as UploadErrorCode;
+      // A raw 413 from infrastructure (e.g. nginx client_max_body_size) may
+      // have no JSON body. Always surface "too large" for oversized uploads.
+      let code: UploadErrorCode;
+      if (xhr.status === 413) {
+        code = "tooLarge";
+      } else {
+        code = (payload.error ?? "unexpected") as UploadErrorCode;
+      }
       const key = UPLOAD_ERROR_KEYS[code] ?? UPLOAD_ERROR_KEYS.unexpected;
       setProgress(0);
       setStatus("error");

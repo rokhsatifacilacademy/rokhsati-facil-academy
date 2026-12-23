@@ -362,7 +362,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
       );
       const payload = (await response.json().catch(() => null)) as
         | { ok: true; image: { path: string; url: string } }
-        | { ok: false; error: string }
+        | { ok: false, error: string }
         | null;
       if (!payload || !payload.ok) {
         const code = payload && !payload.ok ? payload.error : "unexpected";

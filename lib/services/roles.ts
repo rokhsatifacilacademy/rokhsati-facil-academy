@@ -28,11 +28,11 @@ export type AdminUserRoleItem = {
 
 export type RoleMutationResult =
   | { ok: true; role: "ADMIN" | "STUDENT" }
-  | { ok: false; error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
 
 export type StatusMutationResult =
   | { ok: true; status: "ACTIVE" | "SUSPENDED" }
-  | { ok: false; error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
 
 type UserRow = {
   id: string;

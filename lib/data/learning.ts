@@ -640,7 +640,7 @@ async function findPublishedLessonId(slug: string): Promise<string | null> {
 }
 
 export type LessonMutationResult =
-  { ok: true; slug: string } | { ok: false; error: "unauthorized" | "notFound" | "unexpected" };
+  { ok: true; slug: string } | { ok: false, error: "unauthorized" | "notFound" | "unexpected" };
 
 export async function startLesson(_locale: string, slug: string): Promise<LessonMutationResult> {
   const user = await getActiveStudent();
@@ -836,7 +836,7 @@ export async function getStudentTestDetail(locale: string, slug: string) {
 
 export type SubmitTestResult =
   | { ok: true; attemptId: string }
-  | { ok: false; error: "unauthorized" | "notFound" | "incomplete" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "incomplete" | "unexpected" };
 
 export async function submitTestAttempt(
   _locale: string,

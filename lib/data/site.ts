@@ -273,7 +273,7 @@ export function hasAnyLocalized(value: LocalizedText | undefined): boolean {
 
 export type SiteMutationResult =
   | { ok: true }
-  | { ok: false; error: "unauthorized" | "validation" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

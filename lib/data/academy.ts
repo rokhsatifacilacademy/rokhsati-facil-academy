@@ -209,7 +209,7 @@ export type MutationError =
 
 export type MutationResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? Record<never, never> : T))
-  | { ok: false; error: MutationError };
+  | { ok: false, error: MutationError };
 
 export type CourseInput = {
   title: string;
@@ -1744,7 +1744,7 @@ export type ProgressUpdateResult =
       ok: true;
       progress: { watchedSeconds: number; completed: boolean; progressPercent: number };
     }
-  | { ok: false; error: "unauthorized" | "notFound" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "unexpected" };
 
 export async function updateLessonProgress(
   lessonId: string,

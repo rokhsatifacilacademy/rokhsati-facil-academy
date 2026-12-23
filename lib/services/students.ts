@@ -31,7 +31,7 @@ export type StudentFieldErrors = {
 export type CreateStudentResult =
   | { ok: true; studentId: string; tempPassword: string }
   | {
-      ok: false;
+      ok: false,
       error: "unauthorized" | "validation" | "unexpected";
       fieldErrors?: StudentFieldErrors;
     };
@@ -39,18 +39,18 @@ export type CreateStudentResult =
 export type UpdateStudentResult =
   | { ok: true }
   | {
-      ok: false;
+      ok: false,
       error: "unauthorized" | "notFound" | "validation" | "unexpected";
       fieldErrors?: StudentFieldErrors;
     };
 
 export type StudentStatusResult =
   | { ok: true; status: "ACTIVE" | "SUSPENDED" | "INACTIVE" }
-  | { ok: false; error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "invalidState" | "unexpected" };
 
 export type ResetStudentPasswordResult =
   | { ok: true; tempPassword: string }
-  | { ok: false; error: "unauthorized" | "notFound" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "unexpected" };
 
 type TargetUserRow = {
   id: string;
@@ -554,7 +554,7 @@ export async function updateStudentAccount(
 
 export type DeleteStudentResult =
   | { ok: true }
-  | { ok: false; error: "unauthorized" | "notFound" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "unexpected" };
 
 export async function deleteStudentAccount(
   actorUserId: string,

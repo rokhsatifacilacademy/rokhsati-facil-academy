@@ -39,7 +39,14 @@
     "internal": "داخلي",
     "notIndexed": "غير مفهرس",
     "french": "الفرنسية",
-    "signedInAs": "مسجّل الدخول باسم {name}"
+    "signedInAs": "مسجّل الدخول باسم {name}",
+    "permitLabel": "تصريح",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "mute": "كتم الصوت",
+    "unmute": "إلغاء كتم الصوت",
+    "create": "إنشاء",
+    "delete": "حذف"
   },
   "LocaleSwitcher": {
     "label": "اللغة",
@@ -55,6 +62,20 @@
     "frenchShort": "FR"
   },
   "Public": {
+    "audioReviews": {
+      "eyebrow": "آراء الطلاب",
+      "title": "شهادات صوتية حقيقية بدون تصفية.",
+      "description": "استمع مباشرة إلى طلاب أكاديمية رخصتي فاسيل وهم يشاركون تجربتهم واستعدادهم، مع نص مدمج.",
+      "countSingle": "شهادة صوتية واحدة ({count})",
+      "countPlural": "{count} شهادات صوتية",
+      "primaryCta": "تجربة مجانية",
+      "secondaryCta": "اكتشف المحتوى",
+      "prevLabel": "الشهادة السابقة",
+      "nextLabel": "الشهادة التالية",
+      "transcriptLabel": "CC • النص",
+      "playLabel": "تشغيل الشهادة الصوتية",
+      "pauseLabel": "إيقاف مؤقت"
+    },
     "nav": {
       "home": "الرئيسية",
       "doros": "الدروس",
@@ -66,7 +87,8 @@
       "honesty": "ما هذه المنصة",
       "login": "تسجيل الدخول",
       "dashboard": "لوحة التحكم",
-      "courses": "الدروس"
+      "courses": "الدروس",
+      "learn": "كيف نتعلّم"
     },
     "hero": {
       "eyebrow": "رخصة B · العربية والإسبانية",
@@ -294,7 +316,9 @@
       "courseLessons": "دروس الدورة",
       "durationMinutes": "{minutes} دقيقة",
       "emptyLessons": "هذه الدورة لا تحتوي على دروس منشورة بعد.",
-      "guestHint": "هل لديك حساب؟ سجّل الدخول لمشاهدة جميع الدروس."
+      "guestHint": "هل لديك حساب؟ سجّل الدخول لمشاهدة جميع الدروس.",
+      "comingSoon": "قريباً — رخصة {permit}",
+      "comingSoonNote": "ستتم إضافتها عند نشر الدورة من قبل الأكاديمية."
     },
     "watch": {
       "metaTitle": "درس",
@@ -324,6 +348,53 @@
       "signInToTrack": "سجّل الدخول كطالب لحفظ تقدمك.",
       "completedNotice": "لقد أكملت هذا الدرس!",
       "videoRetry": "إعادة المحاولة"
+    },
+    "learnBand": {
+      "cards": {
+        "course": {
+          "title": "الدورة",
+          "description": "فهم قواعد السياقة باللغة المختارة مع الحفاظ على المصطلحات الإسبانية الأساسية."
+        },
+        "book": {
+          "title": "الكتاب",
+          "description": "ملخصات الدروس ومساحة لتسجيل المفردات والكلمات التي تتعلمها."
+        },
+        "app": {
+          "title": "التطبيق والاختبارات",
+          "description": "اختبارات المفردات، اختبار كل درس، ومحاكاة امتحان DGT."
+        }
+      },
+      "table": {
+        "headerTest": "الاختبار",
+        "headerCorrection": "التصحيح",
+        "termVocab": "Vocabulario",
+        "termTestPerLesson": "Test por lección",
+        "termDgt": "Simulacro DGT",
+        "row1Test": "حسب الدرس",
+        "row1Correction": "شرح كتابي للكلمة الخاطئة",
+        "row2Test": "اختبار كل درس",
+        "row2Correction": "فيديو تعليمي قصير يشرح السؤال والقاعدة",
+        "row3Test": "محاكاة DGT — 30 سؤالاً / 30 دقيقة",
+        "row3Correction": "عرض الأخطاء وشرحها بالفيديو بعد النهاية"
+      }
+    },
+    "courseBrowser": {
+      "curso": "الدورة",
+      "lecciones": "الدروس",
+      "episodes": "الحلقات + المفردات",
+      "episodeLabel": "الحلقة {number}",
+      "progressTitle": "تقدّم الدورة",
+      "courseProgress": "{completed} من {total} دروس",
+      "stateCompleted": "مكتمل",
+      "stateBegin": "ابدأ",
+      "stateResume": "متابعة",
+      "vocabRow": "درس الكلمات",
+      "emptyCourses": "لا توجد دورات منشورة بعد"
+    },
+    "introVideo": {
+      "headline": "تعرف على أكاديمية رخصتي فاسيل",
+      "label": "الفيديو التعريفي",
+      "unavailable": "الفيديو التعريفي غير متاح حالياً."
     }
   },
   "Login": {
@@ -1108,7 +1179,8 @@
         "content": "محتوى الموقع",
         "notifications": "الإشعارات",
         "settings": "الإعدادات",
-        "profile": "ملف المدير"
+        "profile": "ملف المدير",
+        "audioReviews": "شهادات صوتية"
       }
     },
     "lessons": {
@@ -1559,7 +1631,13 @@
         "contentUpdated": "تم تحديث محتوى الموقع",
         "notificationRead": "تمت قراءة الإشعار",
         "notificationDeleted": "تم حذف الإشعار",
-        "adminProfileUpdated": "تم تحديث ملف المدير"
+        "adminProfileUpdated": "تم تحديث ملف المدير",
+        "audioReviewCreated": "تم إنشاء شهادة صوتية",
+        "audioReviewUpdated": "تم تحديث شهادة صوتية",
+        "audioReviewDeleted": "تم حذف شهادة صوتية",
+        "audioReviewPublished": "تم نشر شهادة صوتية",
+        "audioReviewUnpublished": "تم إلغاء نشر شهادة صوتية",
+        "audioReviewReordered": "تمت إعادة ترتيب الشهادات الصوتية"
       }
     },
     "common": {
@@ -2528,6 +2606,133 @@
         "legacyEmpty": "لا توجد اختبارات سابقة مسجلة.",
         "lastActivity": "آخر نشاط: {date} · التسجيل: {created}"
       }
+    },
+    "audioReviews": {
+      "metaTitle": "إدارة شهادات الطلاب الصوتية",
+      "metaDescription": "أنشئ وتعدّل واحذف شهادات الطلاب الصوتية المنشورة في الصفحة الرئيسية.",
+      "eyebrow": "المحتوى",
+      "title": "شهادات الطلاب الصوتية",
+      "description": "إدارة شهادات الطلاب مع الملفات الصوتية وتصاريح القيادة والترتيب والنشر.",
+      "createButton": "إضافة شهادة",
+      "searchLabel": "بحث",
+      "searchPlaceholder": "ابحث باسم العميل أو الشهادة",
+      "resultsCount": "{count} شهادة",
+      "resultsFiltered": "تم العثور على {count} شهادة",
+      "empty": "لا توجد شهادات صوتية بعد. أضف أول شهادة للبدء.",
+      "emptyBody": "يمكنك إضافة شهادة صوتية جديدة من لوحة الإدارة.",
+      "emptyFiltered": "لا توجد شهادات تطابق الفلاتر المختارة.",
+      "columns": {
+        "review": "الشهادة",
+        "nationality": "الجنسية",
+        "permit": "التصريح",
+        "audio": "الصوت",
+        "transcript": "النص المقتبس",
+        "order": "الترتيب",
+        "status": "الحالة",
+        "created": "تاريخ الإنشاء",
+        "actions": "الإجراءات"
+      },
+      "publication": {
+        "published": "منشور",
+        "draft": "مسودة",
+        "publish": "نشر",
+        "unpublish": "إلغاء النشر"
+      },
+      "form": {
+        "createTitle": "شهادة صوتية جديدة",
+        "editTitle": "تحرير الشهادة",
+        "createDescription": "أضف شهادة عميل جديدة مع ملفها الصوتي وتصريح قيادتها.",
+        "editDescription": "حدّث بيانات الشهادة وملفها الصوتي وحالتها.",
+        "detailsTitle": "بيانات الشهادة",
+        "nameLabel": "اسم العميل",
+        "namePlaceholder": "مثال: فاطمة الزهراء",
+        "nationalityLabel": "الجنسية",
+        "countryCodeLabel": "رمز الدولة",
+        "permitTypeLabel": "نوع التصريح",
+        "permitHint": "فئة رخصة القيادة (أ، ب، ج…)",
+        "cardThemeLabel": "تصميم البطاقة",
+        "transcriptLabel": "نص اقتباس مختصر (اختياري)",
+        "transcriptPlaceholder": "أجمل ما قال العميل عن الأكاديمية…",
+        "transcriptOptional": "اختياري. حتى 500 حرف.",
+        "publicationLabel": "النشر",
+        "displayOrderLabel": "ترتيب العرض",
+        "displayOrderHint": "القيم الأعلى تظهر أولاً",
+        "audioLabel": "ملف الصوت",
+        "audioHint": "MP3، WAV، M4A، OGG، WebM · الحد الأقصى {maxSize}",
+        "selectedFile": "الملف المحدد",
+        "noAudio": "بدون صوت",
+        "preview": "معاينة",
+        "success": "تم رفع الملف الصوتي والتحقق منه بنجاح.",
+        "created": "تم إنشاء الشهادة.",
+        "saved": "تم حفظ التغييرات.",
+        "errors": {
+          "audioRequired": "يُرجى رفع ملف صوتي.",
+          "unexpected": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
+          "unsupportedType": "نوع الملف غير مدعوم.",
+          "empty": "ملف الصوت فارغ.",
+          "tooLarge": "حجم ملف الصوت كبير جداً.",
+          "uploadFailed": "فشل رفع ملف الصوت. يرجى المحاولة مرة أخرى.",
+          "network": "خطأ في الشبكة. يرجى التحقق من اتصالك.",
+          "unauthorized": "غير مصرح لك. يرجى تسجيل الدخول.",
+          "notFound": "المورد غير موجود.",
+          "validation": "يرجى تصحيح الأخطاء الموضحة."
+        }
+      },
+      "upload": {
+        "dropzoneTitle": "اسحب الملف الصوتي وأفلته هنا",
+        "dropzoneHint": "أو",
+        "browse": "اختيار ملف",
+        "audioFormats": "MP3، WAV، M4A، OGG، WebM · الحد الأقصى {maxSize}",
+        "selectedFile": "ملف محدد",
+        "upload": "رفع",
+        "uploading": "جارٍ الرفع…",
+        "cancel": "إلغاء الرفع",
+        "cancelled": "تم إلغاء الرفع.",
+        "retry": "إعادة المحاولة",
+        "clear": "إزالة الملف",
+        "success": "تم الرفع بنجاح.",
+        "statusIdle": "جاهز للرفع",
+        "statusSelected": "تم اختيار الملف، لم يتم الرفع بعد",
+        "statusUploading": "جارٍ رفع الملف…",
+        "statusProcessing": "جارٍ التحقق والحفظ…",
+        "statusSuccess": "اكتمل الرفع",
+        "statusError": "فشل الرفع"
+      },
+      "deleteConfirmTitle": "حذف الشهادة؟",
+      "deleteConfirmDescription": "سيتم حذف الشهادة وملفها الصوتي بشكل دائم. لا يمكن التراجع عن هذا الإجراء.",
+      "deleteSuccess": "تم حذف الشهادة.",
+      "cardTheme": {
+        "primary": "أساسي",
+        "accent": "تمييز",
+        "secondary": "ثانوي"
+      },
+      "permitLabel": "تصريح",
+      "countriesMa": "المغرب",
+      "countriesEs": "إسبانيا",
+      "countriesFr": "فرنسا",
+      "countriesDz": "الجزائر",
+      "countriesTn": "تونس",
+      "countriesEg": "مصر",
+      "countriesSa": "المملكة العربية السعودية",
+      "countriesAe": "الإمارات العربية المتحدة",
+      "countriesQa": "قطر",
+      "countriesKw": "الكويت",
+      "countriesOm": "سلطنة عمان",
+      "countriesBh": "البحرين",
+      "countriesJo": "الأردن",
+      "countriesLb": "لبنان",
+      "countriesPs": "فلسطين",
+      "countriesTr": "تركيا",
+      "countriesDe": "ألمانيا",
+      "countriesIt": "إيطاليا",
+      "countriesNl": "هولندا",
+      "countriesBe": "بلجيكا",
+      "countriesCh": "سويسرا",
+      "countriesUs": "الولايات المتحدة",
+      "countriesCa": "كندا",
+      "countriesGb": "المملكة المتحدة",
+      "countriesBr": "البرازيل",
+      "countriesMx": "المكسيك"
     }
   }
 }

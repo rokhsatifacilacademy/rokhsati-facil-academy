@@ -79,7 +79,7 @@ function AdminLessonsTable({ locale, lessons, hasFilters }: AdminLessonsTablePro
     async (
       lesson: AdminLesson,
       action: RowAction,
-      work: () => Promise<{ ok: true } | { ok: false; error: string }>,
+      work: () => Promise<{ ok: true } | { ok: false, error: string }>,
       successKey: string,
     ) => {
       if (pending) return;

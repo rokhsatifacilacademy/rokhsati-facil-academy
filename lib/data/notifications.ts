@@ -143,7 +143,7 @@ export async function readUnreadNotificationCount(): Promise<number> {
 
 export type NotificationMutationResult =
   | { ok: true }
-  | { ok: false; error: "unauthorized" | "notFound" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "unexpected" };
 
 export async function setNotificationRead(
   notificationId: string,

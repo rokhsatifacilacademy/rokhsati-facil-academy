@@ -9,7 +9,17 @@
 :root {
   --brand-navy: #06264d;
   --brand-navy-2: #10294a;
+  --brand-navy-deep: #0B2239;
+  --brand-navy-deep-2: #0F2740;
   --brand-yellow: #ffc900;
+  --brand-yellow-gold: #FACC15;
+  --brand-yellow-gold-hover: #EAB308;
+  --brand-emerald: #10B981;
+  --brand-emerald-hover: #16A34A;
+  --brand-surface-white: #FFFFFF;
+  --brand-section-tint: #F4F7FA;
+  --brand-text-muted-slate: #5B6B7C;
+  --brand-border-hairline: #E2E8F0;
   --brand-background: #f3f5f8;
   --brand-surface: #ffffff;
   --brand-text: #10294a;
@@ -104,7 +114,17 @@ html[lang="ar"] {
 
   --color-brand-navy: var(--brand-navy);
   --color-brand-navy-2: var(--brand-navy-2);
+  --color-brand-navy-deep: var(--brand-navy-deep);
+  --color-brand-navy-deep-2: var(--brand-navy-deep-2);
   --color-brand-yellow: var(--brand-yellow);
+  --color-brand-yellow-gold: var(--brand-yellow-gold);
+  --color-brand-yellow-gold-hover: var(--brand-yellow-gold-hover);
+  --color-brand-emerald: var(--brand-emerald);
+  --color-brand-emerald-hover: var(--brand-emerald-hover);
+  --color-brand-surface-white: var(--brand-surface-white);
+  --color-brand-section-tint: var(--brand-section-tint);
+  --color-brand-text-muted-slate: var(--brand-text-muted-slate);
+  --color-brand-border-hairline: var(--brand-border-hairline);
 
   --font-sans: var(--font-ui);
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;

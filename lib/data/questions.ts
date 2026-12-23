@@ -60,7 +60,7 @@ export type QuestionInput = {
 
 export type QuestionBulkResult =
   | { ok: true; imported: number; skipped: number }
-  | { ok: false; error: "unauthorized" | "validation" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
 
 const DIFFICULTIES: QuestionDifficulty[] = ["easy", "medium", "hard"];
 

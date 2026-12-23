@@ -36,7 +36,7 @@ export type VocabularyInput = {
 
 export type VocabularyBulkResult =
   | { ok: true; imported: number; skipped: number }
-  | { ok: false; error: "unauthorized" | "validation" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
 
 function clean(value: unknown, max: number) {
   return typeof value === "string"

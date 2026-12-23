@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getActiveAdmin } from "@/lib/auth/guards";
-import { getAdminStats, listAdminStudents, type AdminStats } from "@/lib/data/admin";
+import { getAdminStats, type AdminStats } from "@/lib/data/admin";
 import { listRecentAuditLogs, type AuditLogEntry } from "@/lib/data/audit";
 import { getServiceClient, throwIfError, toIsoRequired } from "@/lib/supabase/data";
 
@@ -58,6 +58,36 @@ function lastSixMonths(now = new Date()) {
   return months;
 }
 
+export async function listRecentStudentRegistrations(limit = 6): Promise<Array<{
+  id: string;
+  fullName: string;
+  email: string;
+  status: string;
+  createdAt: string;
+}>> {
+  const client = getServiceClient();
+  const { data, error } = await client
+    .from("student_profiles")
+    .select("id, full_name, email, status, created_at")
+    .eq("role", "student")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  throwIfError(error, "Failed to load recent registrations");
+  return ((data ?? []) as Array<{
+    id: string;
+    full_name: string;
+    email: string;
+    status: string;
+    created_at: string;
+  }>).map((row) => ({
+    id: row.id,
+    fullName: row.full_name,
+    email: row.email,
+    status: row.status,
+    createdAt: toIsoRequired(row.created_at),
+  }));
+}
+
 export async function getAdminOverview(): Promise<AdminOverview> {
   const admin = await getActiveAdmin();
   if (!admin) {
@@ -65,9 +95,9 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   }
 
   const client = getServiceClient();
-  const [stats, studentsResult, activity] = await Promise.all([
+  const [stats, recentRegistrations, activity] = await Promise.all([
     getAdminStats(),
-    listAdminStudents({}),
+    listRecentStudentRegistrations(6),
     listRecentAuditLogs(10),
   ]);
 
@@ -147,14 +177,6 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       averageProgress = Math.round(sumPercent / activeIds.length);
     }
   }
-
-  const recentRegistrations = studentsResult.students.slice(0, 6).map((student) => ({
-    id: student.id,
-    fullName: student.fullName,
-    email: student.email,
-    status: student.status,
-    createdAt: student.createdAt,
-  }));
 
   const [
     { data: quizExams, error: quizError },

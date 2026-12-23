@@ -37,7 +37,7 @@ export async function completeLessonAction(formData: FormData) {
 
 export type SubmitTestActionResult =
   | { ok: true; attemptId: string }
-  | { ok: false; error: "unauthorized" | "notFound" | "incomplete" | "unexpected" };
+  | { ok: false, error: "unauthorized" | "notFound" | "incomplete" | "unexpected" };
 
 export async function submitTestAction(input: {
   locale: string;

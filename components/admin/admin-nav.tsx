@@ -16,6 +16,7 @@ import {
   LayoutTemplate,
   LogOut,
   Menu,
+  Mic,
   Settings,
   UserRound,
   UsersRound,
@@ -39,6 +40,7 @@ type AdminNavKey =
   | "students"
   | "courses"
   | "videos"
+  | "audioReviews"
   | "vocabulary"
   | "questions"
   | "quizzes"
@@ -60,6 +62,7 @@ const ITEMS: Array<{ key: AdminNavKey; href: string; icon: LucideIcon; match?: s
     match: ["/admin/courses", "/admin/lessons"],
   },
   { key: "videos", href: "/admin/videos", icon: Film },
+  { key: "audioReviews", href: "/admin/audio-reviews", icon: Mic },
   { key: "vocabulary", href: "/admin/vocabulary", icon: Languages },
   { key: "questions", href: "/admin/questions", icon: HelpCircle },
   { key: "quizzes", href: "/admin/quizzes", icon: ClipboardList },

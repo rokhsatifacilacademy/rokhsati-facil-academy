@@ -1,31 +1,37 @@
-import { ArrowRight, BookOpen, Info, PlayCircle } from "lucide-react";
+import { BookOpen, PlayCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import desktopHeroImage from "@/assets/herosection/desktop.jpeg";
-import mobileHeroImage from "@/assets/herosection/mobile.jpeg";
+import appBackgroundImage from "@/assets/herosection/app-background.webp";
+import heroBackgroundImage from "@/assets/herosection/hero-background.webp";
+import AudioReviewCarousel from "@/components/public/audio-review-carousel";
+import { CourseBrowser } from "@/components/public/course-browser";
+import { IntroVideo } from "@/components/public/intro-video";
 import { FaqAccordion, type FaqItem } from "@/components/public/faq-accordion";
-import { HowItWorks } from "@/components/public/how-it-works";
-import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { buildAcademyWhatsAppUrl } from "@/lib/config";
-import { getPublishedCatalog, type CatalogCourse } from "@/lib/data/academy";
+import { getPublishedCatalog, getStudentLearningDashboard } from "@/lib/data/academy";
+import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const instant = false;
 
-export default async function LandingPage() {
-  const [t, exploreT, faqT, finalCtaT, catalog, user] = await Promise.all([
+type LessonProgressSnapshot = {
+  status: string;
+  progressPercent: number;
+};
+
+export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = (await params).locale;
+  const [t, exploreT, faqT, catalog, user] = await Promise.all([
     getTranslations("Public"),
     getTranslations("Public.explore"),
     getTranslations("Public.faq"),
-    getTranslations("Public.finalCta"),
     getPublishedCatalog(),
     getCurrentUser(),
   ]);
+
   const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl();
   const freeLesson = catalog.freeLesson;
   const freeLessonCtaHref = user
@@ -36,7 +42,24 @@ export default async function LandingPage() {
       ? `/courses/${freeLesson.id}`
       : "/courses";
 
-  const featuredCourses = catalog.courses.slice(0, 3);
+  const courseProgress = new Map<string, { completed: number; total: number }>();
+  const lessonProgress = new Map<string, LessonProgressSnapshot>();
+  if (user?.role === "STUDENT") {
+    const dashboard = await getStudentLearningDashboard(locale);
+    for (const course of dashboard.courses) {
+      courseProgress.set(course.id, {
+        completed: course.completedLessons,
+        total: course.totalLessons,
+      });
+      for (const lesson of course.lessons) {
+        lessonProgress.set(lesson.id, {
+          status: lesson.status,
+          progressPercent: lesson.progressPercent,
+        });
+      }
+    }
+  }
+
   const faqItems: FaqItem[] = [
     {
       id: "beginners",
@@ -72,279 +95,298 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden border-b border-border bg-brand-navy">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden bg-cover bg-center md:block"
-          style={{ backgroundImage: `url("${desktopHeroImage.src}")` }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center md:hidden"
-          style={{ backgroundImage: `url("${mobileHeroImage.src}")` }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(to_right,rgba(4,19,36,0.92)_0%,rgba(6,38,77,0.76)_30%,rgba(6,38,77,0.28)_58%,rgba(6,38,77,0)_82%)] md:block rtl:bg-[linear-gradient(to_left,rgba(4,19,36,0.92)_0%,rgba(6,38,77,0.76)_30%,rgba(6,38,77,0.28)_58%,rgba(6,38,77,0)_82%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,19,36,0.9)_0%,rgba(6,38,77,0.74)_55%,rgba(6,38,77,0.48)_100%)] md:hidden"
-        />
-        <div className="relative z-10 container-page grid gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-16 lg:py-24">
-          <div className="max-w-2xl">
-            <h1 className="mt-4 text-h1 font-semibold text-white [text-shadow:0_2px_18px_rgba(4,19,36,0.45)] sm:text-display">
-              {t("hero.title")}
-            </h1>
-            <p className="mt-6 max-w-xl text-body-lg text-white/85 [text-shadow:0_1px_10px_rgba(4,19,36,0.35)]">
-              {t("hero.description")}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href={freeLessonCtaHref}
-                className={buttonVariants({ variant: "accent", size: "lg" })}
-              >
-                <PlayCircle className="size-4" aria-hidden="true" />
-                <span>{t("hero.freeTrialCta")}</span>
-              </Link>
-
-              {whatsappEnrollmentUrl ? (
-                <a
-                  href={whatsappEnrollmentUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: "whatsapp", size: "lg" })}
-                >
-                  <WhatsAppIcon />
-                  <span>{t("hero.whatsappCta")}</span>
-                </a>
-              ) : null}
-            </div>
-            {!whatsappEnrollmentUrl ? (
-              <p
-                role="note"
-                className="mt-4 max-w-xl rounded-lg border border-white/20 bg-white/10 p-3 text-caption text-white/90 backdrop-blur-sm"
-              >
-                {t("hero.whatsappUnavailable")}
-              </p>
-            ) : null}
-            <p className="mt-6 flex max-w-xl items-start gap-2 text-caption text-white/80">
-              <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>{t("hero.note")}</span>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Explore courses */}
+      {/* Top section: #reviews — Student audio reviews first, then hero statement, video, dual CTA */}
       <section
-        id="courses"
-        aria-labelledby="courses-title"
-        className="scroll-mt-24 border-b border-border bg-background py-16 sm:py-20"
+        id="reviews"
+        aria-labelledby="reviews-title"
+        className="relative overflow-hidden border-b border-brand-border-hairline py-16 sm:py-20"
       >
-        <div className="container-page">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <SectionHeader
-              id="courses-title"
-              eyebrow={exploreT("eyebrow")}
-              title={exploreT("title")}
-              description={exploreT("description")}
+        {/* Responsive hero background images */}
+        <div className="absolute inset-0 z-0 pointer-events-none select-none">
+          <picture>
+            <source
+              media="(min-width: 768px)"
+              srcSet={heroBackgroundImage.src}
+              type="image/webp"
             />
-            <Link
-              href="/courses"
-              className={cn(buttonVariants({ variant: "outline" }), "self-start lg:self-auto")}
+            <img
+              src={appBackgroundImage.src}
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+          </picture>
+        </div>
+        {/* Gradient overlay — full brightness image underneath, dark tint on top */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10"
+          style={{
+            backgroundImage:
+              "linear-gradient(180deg, rgba(11, 34, 57, 0.92) 0%, rgba(6, 38, 77, 0.76) 30%, rgba(6, 38, 77, 0.28) 58%, rgba(6, 38, 77, 0) 82%)",
+          }}
+        />
+        <div className="relative z-20 container-page">
+          {/* 1. Student audio reviews carousel (placed first, no autoplay) */}
+          <AudioReviewCarousel />
+
+          {/* 2. Hero: centered motivational statement */}
+          <div className="mt-16 mx-auto max-w-2xl text-center">
+           
+            <h2
+              id="reviews-title"
+              className="mt-6 text-h1 font-extrabold tracking-tight text-white sm:mt-8 sm:text-display"
             >
-              <span>{exploreT("viewAll")}</span>
-              <ArrowRight className="flip-in-rtl" aria-hidden="true" />
-            </Link>
+              Une plateforme pour préparer et réussir l'examen du permis de conduire, expliquée simplement.
+            </h2>
+            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-white/90 sm:mt-8">
+              Rokhsati Fácil Academy réunit le programme du permis B, des explications claires en darija, en espagnol et en français, et une pratique guidée pour étudier avec un seul objectif : réussir l'examen du permis de conduire.
+            </p>
           </div>
 
-          {featuredCourses.length === 0 ? (
-            <Card className="mt-10 flex flex-col items-center gap-4 p-8 text-center sm:p-12">
-              <span
-                aria-hidden="true"
-                className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary"
-              >
-                <BookOpen className="size-5" />
-              </span>
-              <h3 className="text-h3 font-semibold text-foreground">{exploreT("emptyTitle")}</h3>
-              <p className="max-w-md text-small text-muted-foreground">{exploreT("emptyBody")}</p>
-            </Card>
-          ) : (
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredCourses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  labels={{
-                    lessons: exploreT("lessonsCount", { count: course.totalLessons }),
-                    free: exploreT("freeCount", { count: course.availableLessons }),
-                    view: exploreT("viewCourse"),
-                  }}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+          {/* 3. Intro video block (centered 16:9 frame, centered play control, no autoplay) */}
+          {freeLesson ? (
+            <div className="mt-16 flex justify-center">
+              <IntroVideo
+                src={`/api/lessons/${encodeURIComponent(freeLesson.id)}/play`}
+                poster={freeLesson.thumbnailUrl ?? undefined}
+                title={t("introVideo.headline")}
+                ariaLabel={t("hero.freeLessonVideoLabel", {
+                  title: freeLesson.title,
+                })}
+              />
+            </div>
+          ) : null}
 
-      {/* How it works */}
-      <section
-        id="how-it-works"
-        aria-labelledby="how-it-works-title"
-        className="relative scroll-mt-24 overflow-hidden border-b border-border bg-surface"
-      >
-        <HowItWorks />
-      </section>
-
-      {/* FAQ */}
-      <section
-        id="faq"
-        aria-labelledby="faq-title"
-        className="scroll-mt-24 border-b border-border bg-background py-16 sm:py-20"
-      >
-        <div className="container-page grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <SectionHeader
-              id="faq-title"
-              eyebrow={faqT("eyebrow")}
-              title={faqT("title")}
-              description={faqT("description")}
-            />
+          {/* 4. Dual CTA row (free first lesson + WhatsApp) */}
+          <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+            <Link
+              href={freeLessonCtaHref}
+              className={cn(
+                buttonVariants({ variant: "accent", size: "lg" }),
+                "rounded-xl bg-brand-yellow-gold text-brand-navy-deep shadow-sm",
+                "hover:bg-brand-yellow-gold-hover hover:shadow-md transition-colors",
+              )}
+            >
+              <PlayCircle className="size-4" aria-hidden="true" />
+              <span>{t("hero.freeTrialCta")}</span>
+            </Link>
             {whatsappEnrollmentUrl ? (
               <a
                 href={whatsappEnrollmentUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(buttonVariants({ variant: "whatsapp", size: "sm" }), "mt-6")}
+                className={cn(
+                  buttonVariants({ variant: "whatsapp", size: "lg" }),
+                  "rounded-xl shadow-sm",
+                  "hover:shadow-md transition-colors",
+                )}
               >
                 <WhatsAppIcon />
-                <span>{faqT("contactCta")}</span>
+                <span>{t("hero.whatsappCta")}</span>
               </a>
             ) : null}
+          </div>
+        </div>
+      </section>
+
+      {/* "How We Learn" band: #learn — 3 cards + comparison table */}
+      <section
+        id="learn"
+        aria-labelledby="learn-title"
+        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-surface-white py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 id="learn-title" className="text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:text-display">
+              <span className="block text-brand-navy-deep">{t("howItWorks.titleLead")}</span>
+              <span className="block text-brand-navy-deep">{t("howItWorks.titleAccent")}</span>
+            </h2>
+            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-brand-text-muted-slate sm:mt-8">
+              {t("howItWorks.description")}
+            </p>
+          </div>
+
+          <ul className="mt-14 grid gap-6 sm:grid-cols-3 text-center">
+            {[
+              {
+                title: t("learnBand.cards.course.title"),
+                description: t("learnBand.cards.course.description"),
+                strip: "border-brand-yellow-gold",
+                badgeBg: "bg-brand-yellow-gold/10",
+                badgeText: "text-brand-yellow-gold-hover",
+                icon: (
+                  <PlayCircle className="size-5" aria-hidden="true" />
+                ),
+              },
+              {
+                title: t("learnBand.cards.book.title"),
+                description: t("learnBand.cards.book.description"),
+                strip: "border-brand-navy-deep",
+                badgeBg: "bg-brand-navy-deep/10",
+                badgeText: "text-brand-navy-deep",
+                icon: (
+                  <BookOpen className="size-5" aria-hidden="true" />
+                ),
+              },
+              {
+                title: t("learnBand.cards.app.title"),
+                description: t("learnBand.cards.app.description"),
+                strip: "border-brand-emerald",
+                badgeBg: "bg-brand-emerald/10",
+                badgeText: "text-brand-emerald",
+                icon: (
+                  <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
+                    <path
+                      fill="currentColor"
+                      d="M12 2a10 10 0 00-3.16 19.46c.47.13.65-.29.43-.7l-1.6-3.16c-.2-.4-.62-.4-.85-.17l-2.7 1.48c-.35.18-.79.06-.96-.43l-.64-2.36c-.13-.5.28-1.01.74-1.08l3.72-.55c.45-.07.72-.53.55-.94l-1.17-2.79c-.18-.43-.47-.78-.85-.93l-2.19-.86c-.3-.12-.6-.03-.79.21l-1.12 1.45c-.21.27-.18.68.06.88l2.75 2.23c.34.28.85.28 1.19 0l2.75-2.23c.25-.2.27-.61.06-.88l-1.12-1.45c-.19-.24-.49-.33-.79-.21l-2.19.86c-.38.15-.67.5-.85.93l-1.17 2.79c-.17.41.1.87.55.94l3.72.55c.46.07.87-.58.74-1.08l-.64-2.36c-.17-.49-.61-.61-.96-.43l-2.7-1.48c-.23-.23-.65-.23-.85.17l-1.6 3.16c-.2.41-.04.83.43.7A9.95 9.95 0 0022 12c0-5.52-4.48-10-10-10z"
+                    />
+                  </svg>
+                ),
+              },
+            ].map((card, idx) => (
+              <li
+                key={card.title}
+                className="flex flex-col rounded-2xl border border-brand-border-hairline bg-brand-surface-white shadow-sm hover:shadow-md transition-shadow overflow-hidden"
+              >
+                <div className={cn("h-1 w-full", card.strip)} />
+                <div className="mx-auto mb-4 flex size-11 items-center justify-center rounded-lg">
+                  {card.icon}
+                </div>
+                <h3 className="text-h3 font-semibold text-brand-navy-deep">
+                  {card.title}
+                </h3>
+                <p className="mt-5 text-small text-brand-text-muted-slate">
+                  {card.description}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-14">
+            <div
+              className={cn(
+                "rounded-2xl border border-brand-border-hairline bg-brand-surface-white shadow-sm overflow-hidden",
+              )}
+            >
+              <table className="w-full text-sm text-left rtl:text-right">
+                <thead>
+                  <tr>
+                    <th className="bg-slate-50/90 px-4 py-3 font-semibold text-brand-text-muted-slate">
+                      {t("learnBand.table.headerTest")}
+                    </th>
+                    <th className="bg-slate-50/90 px-4 py-3 font-semibold text-brand-text-muted-slate">
+                      {t("learnBand.table.headerCorrection")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      <span lang="es" dir="ltr" className="mr-2">
+                        {t("learnBand.table.termVocab")}
+                      </span>
+                      — {t("learnBand.table.row1Test")}
+                    </td>
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      {t("learnBand.table.row1Correction")}
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      {locale === "ar" ? (
+                        <>
+                          <span lang="es" dir="ltr" className="mr-2">
+                            {t("learnBand.table.termTestPerLesson")}
+                          </span>
+                          — {t("learnBand.table.row2Test")}
+                        </>
+                      ) : (
+                        t("learnBand.table.row2Test")
+                      )}
+                    </td>
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      {t("learnBand.table.row2Correction")}
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      <span lang="es" dir="ltr" className="mr-2">
+                        {t("learnBand.table.termDgt")}
+                      </span>
+                      — {t("learnBand.table.row3Test")}
+                    </td>
+                    <td className="border-t border-brand-border-hairline px-4 py-4">
+                      {t("learnBand.table.row3Correction")}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Course catalog & drill-down: #courses */}
+      <section
+        id="courses"
+        aria-labelledby="courses-title"
+        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-section-tint py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center">
+            <p
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-border-hairline bg-brand-surface-white px-3 py-1 text-caption font-semibold uppercase tracking-wider",
+                "text-brand-text-muted-slate",
+              )}
+            >
+              {exploreT("eyebrow")}
+            </p>
+            <h2 id="courses-title" className="mt-6 text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:mt-8 sm:text-display">
+              {exploreT("title")}
+            </h2>
+            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-brand-text-muted-slate sm:mt-8 text-center">
+              {exploreT("description")}
+            </p>
+          </div>
+          <CourseBrowser
+            courses={catalog.courses}
+            courseProgress={courseProgress}
+            lessonProgress={lessonProgress}
+          />
+        </div>
+      </section>
+
+      {/* FAQ: single-column accessible accordion */}
+      <section
+        id="faq"
+        aria-labelledby="faq-title"
+        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-surface-white py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center mb-10">
+            <p
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-full border border-brand-border-hairline bg-brand-section-tint/60 px-3 py-1 text-caption font-semibold uppercase tracking-wider",
+                "text-brand-text-muted-slate",
+              )}
+            >
+              {faqT("eyebrow")}
+            </p>
+            <h2 id="faq-title" className="mt-6 text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:mt-8 sm:text-display">
+              {faqT("title")}
+            </h2>
+            <p className="mx-auto mt-6 max-w-xl text-body-lg text-brand-text-muted-slate sm:mt-8">
+              {faqT("description")}
+            </p>
           </div>
           <FaqAccordion items={faqItems} label={faqT("title")} />
         </div>
       </section>
-
-      {/* Final CTA */}
-      <section
-        id="trial"
-        aria-labelledby="final-cta-title"
-        className="scroll-mt-24 bg-brand-navy py-16 sm:py-20 lg:py-24"
-      >
-        <div className="container-page">
-          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-            <p className="text-overline font-semibold text-accent uppercase">
-              {finalCtaT("eyebrow")}
-            </p>
-            <h2
-              id="final-cta-title"
-              className="mt-4 text-h1 font-semibold text-white sm:text-display"
-            >
-              {finalCtaT("title")}
-            </h2>
-            <p className="mt-5 max-w-2xl text-body-lg text-white/85">{finalCtaT("description")}</p>
-            <div className="mt-8">
-              <Link
-                href={freeLessonCtaHref}
-                className={buttonVariants({ variant: "accent", size: "lg" })}
-              >
-                <PlayCircle className="size-4" aria-hidden="true" />
-                <span>{finalCtaT("cta")}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
-  );
-}
-
-type SectionHeaderProps = {
-  id: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-};
-
-function SectionHeader({ id, eyebrow, title, description }: SectionHeaderProps) {
-  return (
-    <div className="max-w-2xl">
-      <p className="text-overline font-semibold text-primary uppercase">{eyebrow}</p>
-      <h2 id={id} className="mt-3 text-h2 font-semibold text-foreground">
-        {title}
-      </h2>
-      <p className="mt-4 text-body-lg text-muted-foreground">{description}</p>
-    </div>
-  );
-}
-
-type CourseCardProps = {
-  course: CatalogCourse;
-  labels: {
-    lessons: string;
-    free: string;
-    view: string;
-  };
-};
-
-function CourseCard({ course, labels }: CourseCardProps) {
-  const thumbnailUrl = course.lessons.find((lesson) => lesson.thumbnailUrl)?.thumbnailUrl ?? null;
-
-  return (
-    <li>
-      <Card className="group flex h-full flex-col overflow-hidden transition-colors hover:border-primary/30">
-        <div className="relative aspect-video w-full overflow-hidden bg-secondary">
-          {thumbnailUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumbnailUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="flex size-full items-center justify-center bg-secondary text-primary"
-            >
-              <BookOpen className="size-10" />
-            </div>
-          )}
-          {course.availableLessons > 0 ? (
-            <span className="absolute start-3 top-3">
-              <Badge variant="success">{labels.free}</Badge>
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-1 flex-col p-5 sm:p-6">
-          <h3 className="text-h3 font-semibold text-foreground">{course.title}</h3>
-          {course.description ? (
-            <p className="mt-2 line-clamp-2 flex-1 text-small text-muted-foreground">
-              {course.description}
-            </p>
-          ) : (
-            <div className="flex-1" />
-          )}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
-              <PlayCircle className="size-3.5" aria-hidden="true" />
-              {labels.lessons}
-            </span>
-            <Link
-              href={`/courses#course-${course.id}`}
-              className="inline-flex items-center gap-1.5 rounded-sm text-small font-semibold text-primary transition-colors hover:text-primary-hover"
-            >
-              <span>{labels.view}</span>
-              <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </Card>
-    </li>
   );
 }

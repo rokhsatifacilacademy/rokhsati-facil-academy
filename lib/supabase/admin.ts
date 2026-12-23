@@ -4,7 +4,7 @@ import type { PreferredLanguage } from "@/lib/auth/session";
 import { createSupabaseAdminClient, isSupabaseAdminConfigured } from "./config";
 
 export type CreateSupabaseStudentResult =
-  { ok: true; userId: string } | { ok: false; error: "emailTaken" | "unexpected" };
+  { ok: true; userId: string } | { ok: false, error: "emailTaken" | "unexpected" };
 
 function isDuplicateEmail(message: string | undefined) {
   const normalized = message?.toLowerCase() ?? "";

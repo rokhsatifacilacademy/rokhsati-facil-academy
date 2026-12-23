@@ -22,7 +22,7 @@ export type SupabaseSessionTokens = {
 export type SupabaseSignInResult =
   | { ok: true; user: SupabaseAuthUser; session: SupabaseSessionTokens }
   | {
-      ok: false;
+      ok: false,
       error:
         | "invalidCredentials"
         | "emailNotConfirmed"
@@ -34,7 +34,7 @@ export type SupabaseSignInResult =
 
 export type SupabaseRefreshResult =
   | { ok: true; user: SupabaseAuthUser; session: SupabaseSessionTokens }
-  | { ok: false; error: "invalid" | "network" };
+  | { ok: false, error: "invalid" | "network" };
 
 const PREFERRED_LANGUAGES = new Set<PreferredLanguage>(["ar", "es", "fr"]);
 
@@ -188,7 +188,7 @@ export async function refreshSupabaseSession(refreshToken: string): Promise<Supa
 }
 
 export type UpdateSupabasePasswordResult =
-  { ok: true } | { ok: false; error: "currentIncorrect" | "network" | "unexpected" };
+  { ok: true } | { ok: false, error: "currentIncorrect" | "network" | "unexpected" };
 
 /**
  * Re-authenticates with the current password before changing it, then updates

@@ -160,8 +160,8 @@ export function validateLessonVideoFile(input: {
   sizeBytes: number;
   maxBytes: number;
 }):
-  | { ok: true; mimeType: LessonVideoMimeType; extension: string; sizeBytes: number }
-  | { ok: false; error: "empty" | "tooLarge" | "unsupportedType" | "invalidContent" } {
+  | { ok: true, mimeType: LessonVideoMimeType; extension: string; sizeBytes: number }
+  | { ok: false, error: "empty" | "tooLarge" | "unsupportedType" | "invalidContent" } {
   const { filename, declaredMimeType, bytes, sizeBytes, maxBytes } = input;
 
   if (sizeBytes <= 0 || bytes.length === 0) {
@@ -212,8 +212,8 @@ export function validateLessonImageFile(input: {
   sizeBytes: number;
   maxBytes: number;
 }):
-  | { ok: true; mimeType: LessonImageMimeType; extension: string; sizeBytes: number }
-  | { ok: false; error: "empty" | "tooLarge" | "unsupportedType" | "invalidContent" } {
+  | { ok: true, mimeType: LessonImageMimeType; extension: string; sizeBytes: number }
+  | { ok: false, error: "empty" | "tooLarge" | "unsupportedType" | "invalidContent" } {
   const { filename, declaredMimeType, bytes, sizeBytes, maxBytes } = input;
 
   if (sizeBytes <= 0 || bytes.length === 0) {
@@ -289,7 +289,7 @@ function storageAdminClient() {
 }
 
 export type UploadStorageObjectResult =
-  { ok: true; path: string } | { ok: false; error: "notConfigured" | "uploadFailed" };
+  { ok: true, path: string } | { ok: false, error: "notConfigured" | "uploadFailed" };
 
 /** Uploads a new private object. Never overwrites an existing key. */
 export async function uploadStorageObject(input: {
@@ -352,8 +352,8 @@ export async function verifyStorageObject(path: string): Promise<StorageObjectIn
 }
 
 export type SignedStorageUrlResult =
-  | { ok: true; signedUrl: string; expiresInSeconds: number }
-  | { ok: false; error: "notConfigured" | "signFailed" };
+  | { ok: true, signedUrl: string; expiresInSeconds: number }
+  | { ok: false, error: "notConfigured" | "signFailed" };
 
 /** Issues a short-lived signed URL for a private object. */
 export async function createSignedStorageUrl(
@@ -386,7 +386,7 @@ export async function createSignedStorageUrl(
   }
 }
 
-export type DeleteStorageObjectsResult = { ok: true } | { ok: false; error: string };
+export type DeleteStorageObjectsResult = { ok: true } | { ok: false, error: string };
 
 /**
  * Removes private objects. Removing an already-missing object is treated as
@@ -416,5 +416,249 @@ export async function deleteStorageObjects(paths: string[]): Promise<DeleteStora
     return { ok: true };
   } catch {
     return { ok: false, error: "removeFailed" };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Audio student reviews (testimonials)                                       */
+/* -------------------------------------------------------------------------- */
+
+/** Private Storage bucket that holds audio review files. */
+export const AUDIO_STORAGE_BUCKET = "academy-audio";
+
+export const AUDIO_REVIEW_MIME_TYPES = ["audio/mpeg", "audio/wav", "audio/mp4", "audio/ogg", "audio/webm"] as const;
+export type AudioReviewMimeType = (typeof AUDIO_REVIEW_MIME_TYPES)[number];
+
+/** Bucket hard limit (20 MB), tightened by AUDIO_REVIEW_MAX_BYTES when set. */
+export const DEFAULT_AUDIO_REVIEW_MAX_BYTES = 20 * 1024 * 1024;
+export const MIN_AUDIO_REVIEW_MAX_BYTES = 1024 * 1024;
+
+export function getAudioReviewMaxBytes(): number {
+  const raw = process.env.AUDIO_REVIEW_MAX_BYTES?.trim();
+  if (!raw || !/^\d+$/.test(raw)) {
+    return DEFAULT_AUDIO_REVIEW_MAX_BYTES;
+  }
+
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed)) {
+    return DEFAULT_AUDIO_REVIEW_MAX_BYTES;
+  }
+
+  return Math.min(DEFAULT_AUDIO_REVIEW_MAX_BYTES, Math.max(MIN_AUDIO_REVIEW_MAX_BYTES, parsed));
+}
+
+/**
+ * Detects the real audio container from its leading bytes. The browser-provided
+ * MIME type and file extension are never trusted on their own.
+ */
+export function detectAudioContainer(bytes: Uint8Array): AudioReviewMimeType | null {
+  if (!bytes || bytes.length < 4) {
+    return null;
+  }
+
+  // MP3: ID3 tag or MPEG audio frame sync.
+  if (ascii(bytes, 0, 3) === "ID3") {
+    return "audio/mpeg";
+  }
+
+  if (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xf0) === 0xf0) {
+    return "audio/mpeg";
+  }
+
+  // WAV: RIFF container with WAVE wave format.
+  if (bytes.length >= 12 && ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 4) === "WAVE") {
+    return "audio/wav";
+  }
+
+  // OGG: OggS page signature.
+  if (ascii(bytes, 0, 4) === "OggS") {
+    return "audio/ogg";
+  }
+
+  // WebM / Matroska: EBML header.
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+    const header = ascii(bytes, 0, Math.min(bytes.length, 96));
+    if (header.includes("webm")) {
+      return "audio/webm";
+    }
+  }
+
+  // MP4 / M4A: ISO BMFF `ftyp` box; accept audio-oriented brands.
+  if (bytes.length >= 12 && ascii(bytes, 4, 4) === "ftyp") {
+    const brand = ascii(bytes, 8, 4);
+    if (/(m4a|m4b|isom)/i.test(brand)) {
+      return "audio/mp4";
+    }
+  }
+
+  return null;
+}
+
+export function audioExtensionForMimeType(mimeType: AudioReviewMimeType): string {
+  switch (mimeType) {
+    case "audio/mpeg":
+      return "mp3";
+    case "audio/wav":
+      return "wav";
+    case "audio/mp4":
+      return "m4a";
+    case "audio/ogg":
+      return "ogg";
+    case "audio/webm":
+      return "webm";
+  }
+}
+
+export function validateAudioReviewFile(input: {
+  filename: string;
+  declaredMimeType: string;
+  bytes: Uint8Array;
+  sizeBytes: number;
+  maxBytes: number;
+}):
+  | { ok: true, mimeType: AudioReviewMimeType; extension: string; sizeBytes: number }
+  | { ok: false, error: "empty" | "tooLarge" | "unsupportedType" | "invalidContent" } {
+  const { filename, declaredMimeType, bytes, sizeBytes, maxBytes } = input;
+
+  if (sizeBytes <= 0 || bytes.length === 0) {
+    return { ok: false, error: "empty" };
+  }
+
+  if (sizeBytes > maxBytes || bytes.length > maxBytes) {
+    return { ok: false, error: "tooLarge" };
+  }
+
+  const extension = extensionOfFilename(filename);
+  const allowedExtensions = new Set(["mp3", "wav", "m4a", "ogg", "webm"]);
+  if (!allowedExtensions.has(extension)) {
+    return { ok: false, error: "unsupportedType" };
+  }
+
+  const normalizedDeclared = declaredMimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (
+    normalizedDeclared &&
+    normalizedDeclared !== "application/octet-stream" &&
+    !(AUDIO_REVIEW_MIME_TYPES as readonly string[]).includes(normalizedDeclared)
+  ) {
+    return { ok: false, error: "unsupportedType" };
+  }
+
+  const container = detectAudioContainer(bytes);
+  if (!container) {
+    return { ok: false, error: "invalidContent" };
+  }
+
+  const expectedExtension = audioExtensionForMimeType(container);
+  if (extension !== expectedExtension) {
+    return { ok: false, error: "invalidContent" };
+  }
+
+  if (normalizedDeclared && normalizedDeclared !== container) {
+    return { ok: false, error: "invalidContent" };
+  }
+
+  return { ok: true, mimeType: container, extension, sizeBytes };
+}
+
+function audioStorageAdminClient() {
+  if (!isSupabaseAdminConfigured()) {
+    return null;
+  }
+
+  try {
+    return createSupabaseAdminClient().storage.from(AUDIO_STORAGE_BUCKET);
+  } catch {
+    return null;
+  }
+}
+
+export type UploadAudioReviewResult =
+  | { ok: true, path: string }
+  | { ok: false, error: "notConfigured" | "uploadFailed" };
+
+/** Uploads a new private audio object. Never overwrites an existing key. */
+export async function verifyAudioReviewObject(path: string): Promise<StorageObjectInfo> {
+  if (!isSafeStoragePath(path)) {
+    return { exists: false };
+  }
+
+  const bucket = audioStorageAdminClient();
+  if (!bucket) {
+    return { exists: false };
+  }
+
+  try {
+    const { data, error } = await bucket.info(path);
+    if (error || !data) {
+      return { exists: false };
+    }
+    return {
+      exists: true,
+      sizeBytes: typeof data.size === "number" ? data.size : null,
+    };
+  } catch {
+    return { exists: false };
+  }
+}
+
+export async function uploadAudioReviewObject(input: {
+  path: string;
+  bytes: Uint8Array;
+  contentType: AudioReviewMimeType;
+}): Promise<UploadAudioReviewResult> {
+  if (!isSafeStoragePath(input.path)) {
+    return { ok: false, error: "uploadFailed" };
+  }
+
+  const bucket = audioStorageAdminClient();
+  if (!bucket) {
+    return { ok: false, error: "notConfigured" };
+  }
+
+  try {
+    const { error } = await bucket.upload(input.path, input.bytes, {
+      contentType: input.contentType,
+      upsert: false,
+      cacheControl: "3600",
+    });
+
+    if (error) {
+      return { ok: false, error: "uploadFailed" };
+    }
+
+    return { ok: true, path: input.path };
+  } catch {
+    return { ok: false, error: "uploadFailed" };
+  }
+}
+
+/** Issues a short-lived signed URL for a private audio object. */
+export async function createSignedAudioReviewUrl(
+  path: string,
+  expiresInSeconds = DEFAULT_SIGNED_URL_TTL_SECONDS,
+): Promise<SignedStorageUrlResult> {
+  if (!isSafeStoragePath(path)) {
+    return { ok: false, error: "signFailed" };
+  }
+
+  const bucket = audioStorageAdminClient();
+  if (!bucket) {
+    return { ok: false, error: "signFailed" };
+  }
+
+  const ttl = Math.min(
+    MAX_SIGNED_URL_TTL_SECONDS,
+    Math.max(MIN_SIGNED_URL_TTL_SECONDS, Math.trunc(expiresInSeconds)),
+  );
+
+  try {
+    const { data, error } = await bucket.createSignedUrl(path, ttl);
+    if (error || !data?.signedUrl) {
+      return { ok: false, error: "signFailed" };
+    }
+
+    return { ok: true, signedUrl: data.signedUrl, expiresInSeconds: ttl };
+  } catch {
+    return { ok: false, error: "signFailed" };
   }
 }

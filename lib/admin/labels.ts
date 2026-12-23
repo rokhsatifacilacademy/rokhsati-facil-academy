@@ -60,4 +60,10 @@ export const AUDIT_ACTION_LABEL_KEYS: Record<string, string> = {
   "notification.read": "audit.actions.notificationRead",
   "notification.deleted": "audit.actions.notificationDeleted",
   "admin_profile.updated": "audit.actions.adminProfileUpdated",
+  "audio_review.created": "audit.actions.audioReviewCreated",
+  "audio_review.updated": "audit.actions.audioReviewUpdated",
+  "audio_review.deleted": "audit.actions.audioReviewDeleted",
+  "audio_review.published": "audit.actions.audioReviewPublished",
+  "audio_review.unpublished": "audit.actions.audioReviewUnpublished",
+  "audio_review.reordered": "audit.actions.audioReviewReordered",
 };

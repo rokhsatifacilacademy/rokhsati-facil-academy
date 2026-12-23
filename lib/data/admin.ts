@@ -3,9 +3,11 @@ import "server-only";
 import { getActiveAdmin } from "@/lib/auth/guards";
 import type { UserStatus } from "@/lib/auth/session";
 import {
+  escapePostgrestLike,
   getServiceClient,
   isUuid,
   mapStatusFromDb,
+  mapStatusToDb,
   throwIfError,
   toIso,
   toIsoRequired,
@@ -397,18 +399,23 @@ const PROFILE_COLUMNS = `id, full_name, email, username, whatsapp, preferred_lan
 export async function listAdminStudents(filters: {
   query?: string;
   status?: string;
-}): Promise<{ students: AdminStudentListItem[]; totalLessons: number }> {
+  page?: number;
+  pageSize?: number;
+}): Promise<{
+  students: AdminStudentListItem[];
+  total: number;
+  totalLessons: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+}> {
   await assertAdminContext();
   const client = getServiceClient();
   const totalLessons = await getPublishedAcademyLessonCount();
 
-  const { data, error } = await client
-    .from("student_profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("role", "student")
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  throwIfError(error, "Failed to load students");
+  const page = Math.max(1, Math.trunc(filters.page ?? 1));
+  const pageSize = Math.min(100, Math.max(1, Math.trunc(filters.pageSize ?? 50)));
+  const offset = (page - 1) * pageSize;
 
   const query = (filters.query ?? "").trim().slice(0, 120).toLowerCase();
   const allowedStatuses: UserStatus[] = ["PENDING", "ACTIVE", "SUSPENDED", "INACTIVE"];
@@ -417,24 +424,40 @@ export async function listAdminStudents(filters: {
       ? (filters.status as UserStatus)
       : null;
 
-  let rows = (data ?? []) as ProfileRow[];
+  let dbQuery = client
+    .from("student_profiles")
+    .select(PROFILE_COLUMNS, { count: "exact" })
+    .eq("role", "student")
+    .order("created_at", { ascending: false });
+
   if (statusFilter) {
-    rows = rows.filter((row) => mapStatusFromDb(row.status) === statusFilter);
+    dbQuery = dbQuery.eq("status", mapStatusToDb(statusFilter));
   }
+
   if (query) {
-    rows = rows.filter((row) =>
-      [row.full_name, row.email, row.username ?? "", row.whatsapp ?? ""].some((value) =>
-        value.toLowerCase().includes(query),
-      ),
+    const escaped = escapePostgrestLike(query);
+    const like = `%${escaped}%`;
+    dbQuery = dbQuery.or(
+      `full_name.ilike.${like},email.ilike.${like},username.ilike.${like},whatsapp.ilike.${like}`,
     );
   }
-  rows = rows.slice(0, 200);
 
+  const { data, error, count } = await dbQuery.range(offset, offset + pageSize - 1);
+  throwIfError(error, "Failed to load students");
+
+  const rows = (data ?? []) as ProfileRow[];
   const { aggregates } = await loadStudentAggregates(rows.map((row) => row.id));
 
+  const total = Number(count ?? 0);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
   return {
-    totalLessons,
     students: rows.map((row) => mapStudent(row, aggregates, totalLessons)),
+    total,
+    totalLessons,
+    page,
+    pageSize,
+    pageCount,
   };
 }
 

@@ -20,7 +20,7 @@ export type AdminProfileInput = {
 export type AdminProfileResult =
   | { ok: true }
   | {
-      ok: false;
+      ok: false,
       error: "unauthorized" | "validation" | "notFound" | "unexpected";
       fieldErrors?: {
         fullName?: "required" | "invalid";
