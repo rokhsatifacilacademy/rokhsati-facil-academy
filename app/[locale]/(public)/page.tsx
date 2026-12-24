@@ -193,6 +193,44 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
+      {/* Academy introduction video (Ta3rifi): #intro */}
+      <section
+        id="intro"
+        aria-labelledby="intro-title"
+        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-surface-white py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center mb-10">
+            <h2
+              id="intro-title"
+              className="text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:text-display"
+            >
+              {t("introVideo.headline")}
+            </h2>
+            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-brand-text-muted-slate sm:mt-8">
+              {t("introVideo.label")}
+            </p>
+          </div>
+          <div className="mt-16 flex justify-center">
+            <div
+              className={cn(
+                "relative mx-auto aspect-[16/9] w-full max-w-[720px] overflow-hidden rounded-xl border border-border bg-secondary shadow-sm",
+              )}
+            >
+              <video
+                id="intro-video-player"
+                src="/assets/VideoTa3rif.mp4"
+                playsInline
+                preload="metadata"
+                controls
+                aria-label={t("introVideo.headline")}
+                className="size-full object-contain object-center"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* "How We Learn" band: #learn — 3 cards + comparison table */}
       <section
         id="learn"
