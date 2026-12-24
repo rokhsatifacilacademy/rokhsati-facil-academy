@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&family=Montserrat:wght@400;500&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -20,6 +21,12 @@
   --brand-section-tint: #F4F7FA;
   --brand-text-muted-slate: #5B6B7C;
   --brand-border-hairline: #E2E8F0;
+
+  --brand-reviews-navy-deep: #0A2540;
+  --brand-reviews-yellow: #FFC400;
+  --brand-reviews-slate: #0F172A;
+  --brand-reviews-surface: #F3F6FA;
+  --brand-reviews-white: #FFFFFF;
   --brand-background: #f3f5f8;
   --brand-surface: #ffffff;
   --brand-text: #10294a;
@@ -126,9 +133,17 @@ html[lang="ar"] {
   --color-brand-text-muted-slate: var(--brand-text-muted-slate);
   --color-brand-border-hairline: var(--brand-border-hairline);
 
+  --color-brand-reviews-navy-deep: var(--brand-reviews-navy-deep);
+  --color-brand-reviews-yellow: var(--brand-reviews-yellow);
+  --color-brand-reviews-slate: var(--brand-reviews-slate);
+  --color-brand-reviews-surface: var(--brand-reviews-surface);
+  --color-brand-reviews-white: var(--brand-reviews-white);
+
   --font-sans: var(--font-ui);
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
   --font-latin: var(--font-plus-jakarta), "Segoe UI", Arial, sans-serif;
+  --font-exo: "Exo 2", var(--font-ui);
+  --font-montserrat: "Montserrat", var(--font-ui);
 
   --text-display: 3.5rem;
   --text-display--line-height: 1.15;

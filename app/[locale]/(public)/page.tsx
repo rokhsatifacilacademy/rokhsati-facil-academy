@@ -1,4 +1,4 @@
-import { BookOpen, PlayCircle } from "lucide-react";
+import { BookOpen, PlayCircle, Smartphone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import appBackgroundImage from "@/assets/herosection/app-background.webp";
@@ -95,10 +95,21 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      {/* Top section: #reviews — Student audio reviews first, then hero statement, video, dual CTA */}
+      {/* Student Reviews section — placed directly above the Hero */}
       <section
         id="reviews"
         aria-labelledby="reviews-title"
+        className="border-b border-brand-border-hairline bg-brand-reviews-surface py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <AudioReviewCarousel />
+        </div>
+      </section>
+
+      {/* Hero section — centered statement, intro video, dual CTA */}
+      <section
+        id="hero"
+        aria-labelledby="hero-title"
         className="relative overflow-hidden border-b border-brand-border-hairline py-16 sm:py-20"
       >
         {/* Responsive hero background images */}
@@ -130,14 +141,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           }}
         />
         <div className="relative z-20 container-page">
-          {/* 1. Student audio reviews carousel (placed first, no autoplay) */}
-          <AudioReviewCarousel />
-
-          {/* 2. Hero: centered motivational statement */}
+          {/* Hero: centered motivational statement */}
           <div className="mt-16 mx-auto max-w-2xl text-center">
-           
             <h2
-              id="reviews-title"
+              id="hero-title"
               className="mt-6 text-h1 font-extrabold tracking-tight text-white sm:mt-8 sm:text-display"
             >
               {t("hero.title")}
@@ -147,7 +154,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </p>
           </div>
 
-          {/* 3. Intro video block (centered 16:9 frame, centered play control, no autoplay) */}
+          {/* Intro video block (centered 16:9 frame, centered play control, no autoplay) */}
           {freeLesson ? (
             <div className="mt-16 flex justify-center">
               <IntroVideo
@@ -161,7 +168,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
           ) : null}
 
-          {/* 4. Dual CTA row (free first lesson + WhatsApp) */}
+          {/* Dual CTA row (free first lesson + WhatsApp) */}
           <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
             <Link
               href={freeLessonCtaHref}
@@ -189,6 +196,44 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 <span>{t("hero.whatsappCta")}</span>
               </a>
             ) : null}
+          </div>
+        </div>
+      </section>
+
+      {/* Academy introduction video (Ta3rifi): #intro */}
+      <section
+        id="intro"
+        aria-labelledby="intro-title"
+        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-surface-white py-16 sm:py-20"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center mb-10">
+            <h2
+              id="intro-title"
+              className="text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:text-display"
+            >
+              {t("introVideo.headline")}
+            </h2>
+            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-brand-text-muted-slate sm:mt-8">
+              {t("introVideo.label")}
+            </p>
+          </div>
+          <div className="mt-16 flex justify-center">
+            <div
+              className={cn(
+                "relative mx-auto aspect-[16/9] w-full max-w-[720px] overflow-hidden rounded-xl border border-border bg-secondary shadow-sm",
+              )}
+            >
+              <video
+                id="intro-video-player"
+                src="/assets/VideoTa3rif.mp4"
+                playsInline
+                preload="metadata"
+                controls
+                aria-label={t("introVideo.headline")}
+                className="size-full object-contain object-center"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -239,12 +284,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 badgeBg: "bg-brand-emerald/10",
                 badgeText: "text-brand-emerald",
                 icon: (
-                  <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M12 2a10 10 0 00-3.16 19.46c.47.13.65-.29.43-.7l-1.6-3.16c-.2-.4-.62-.4-.85-.17l-2.7 1.48c-.35.18-.79.06-.96-.43l-.64-2.36c-.13-.5.28-1.01.74-1.08l3.72-.55c.45-.07.72-.53.55-.94l-1.17-2.79c-.18-.43-.47-.78-.85-.93l-2.19-.86c-.3-.12-.6-.03-.79.21l-1.12 1.45c-.21.27-.18.68.06.88l2.75 2.23c.34.28.85.28 1.19 0l2.75-2.23c.25-.2.27-.61.06-.88l-1.12-1.45c-.19-.24-.49-.33-.79-.21l-2.19.86c-.38.15-.67.5-.85.93l-1.17 2.79c-.17.41.1.87.55.94l3.72.55c.46.07.87-.58.74-1.08l-.64-2.36c-.17-.49-.61-.61-.96-.43l-2.7-1.48c-.23-.23-.65-.23-.85.17l-1.6 3.16c-.2.41-.04.83.43.7A9.95 9.95 0 0022 12c0-5.52-4.48-10-10-10z"
-                    />
-                  </svg>
+                  <Smartphone className="size-5" aria-hidden="true" />
                 ),
               },
             ].map((card, idx) => (
