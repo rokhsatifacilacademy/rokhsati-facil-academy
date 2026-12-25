@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, CircleAlert, LoaderCircle, PlayCircle, RotateCcw } from "lucide-react";
+import { CheckCircle2, CircleAlert, LoaderCircle, Maximize2, PlayCircle, RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -137,6 +137,106 @@ function LessonWatchPlayer({
     : progress.watchedSeconds > 0
       ? t("progressInProgress")
       : t("progressNotStarted");
+
+  const gdriveContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const [isFullscreenFallback, setIsFullscreenFallback] = React.useState(false);
+  const [gdriveStarted, setGdriveStarted] = React.useState(false);
+
+  const handleGdriveFullscreen = React.useCallback(async () => {
+    const el = gdriveContainerRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    if (!el) return;
+
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+        return;
+      }
+      if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+        return;
+      }
+    } catch {
+      // iOS Safari / cross-origin iframe fallback
+    }
+    setIsFullscreenFallback(true);
+  }, []);
+
+  if (googleDriveEmbedUrl) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div
+          ref={gdriveContainerRef}
+          onContextMenu={(e) => e.preventDefault()}
+          className={cn(
+            "select-none bg-black",
+            isFullscreenFallback
+              ? "fixed inset-0 z-50 w-screen h-[100dvh]"
+              : "relative w-full aspect-video overflow-hidden rounded-xl",
+          )}
+        >
+          {!gdriveStarted && posterUrl ? (
+            <button
+              type="button"
+              onClick={() => setGdriveStarted(true)}
+              aria-label={`Lire la vidéo : ${title}`}
+              className="group absolute inset-0 z-20 flex items-center justify-center bg-black/20 cursor-pointer"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={posterUrl}
+                alt={title}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span className="relative z-10 flex size-16 items-center justify-center rounded-full bg-white/95 text-[#0A2540] shadow-xl transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+                <PlayCircle className="size-8" aria-hidden="true" />
+              </span>
+            </button>
+          ) : (
+            <>
+              <iframe
+                src={gdriveStarted ? `${googleDriveEmbedUrl}?autoplay=1` : googleDriveEmbedUrl}
+                title={title}
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                {...({ webkitallowfullscreen: "true", mozallowfullscreen: "true" } as Record<string, string>)}
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                style={{ width: "100%", height: "100%" }}
+                className="absolute inset-0 h-full w-full border-0"
+              />
+              {/* Block top-right Google Drive pop-out icon */}
+              <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-14 z-10" />
+            </>
+          )}
+
+          {isFullscreenFallback ? (
+            <button
+              type="button"
+              onClick={() => setIsFullscreenFallback(false)}
+              className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white border border-white/25 shadow-lg cursor-pointer"
+            >
+              <X className="size-4" aria-hidden="true" />
+              <span>Fermer</span>
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex justify-end w-full">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleGdriveFullscreen()}
+            className="w-full rounded-xl justify-center gap-2"
+          >
+            <Maximize2 className="size-4" aria-hidden="true" />
+            <span>Plein écran</span>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

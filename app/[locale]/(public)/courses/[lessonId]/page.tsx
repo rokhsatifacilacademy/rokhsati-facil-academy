@@ -82,8 +82,8 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
   const loginHref = `/login?next=${encodeURIComponent(`/${locale}/courses/${lesson.id}`)}`;
 
   return (
-    <div className="bg-background py-10 sm:py-14">
-      <div className="container-page flex flex-col gap-6">
+    <div className="bg-background py-10 sm:py-14 overflow-x-hidden w-full max-w-full">
+      <div className="w-full max-w-3xl lg:max-w-6xl mx-auto px-4 sm:px-6 flex flex-col gap-6">
         <div>
           <Link
             href={backHref}
