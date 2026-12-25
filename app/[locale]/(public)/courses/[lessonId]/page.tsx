@@ -82,8 +82,8 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
   const loginHref = `/login?next=${encodeURIComponent(`/${locale}/courses/${lesson.id}`)}`;
 
   return (
-    <div className="bg-background py-10 sm:py-14 overflow-x-hidden w-full max-w-full">
-      <div className="w-full max-w-3xl lg:max-w-6xl mx-auto px-4 sm:px-6 flex flex-col gap-6">
+    <div className="bg-background py-10 sm:py-14 overflow-x-hidden w-full max-w-full box-border">
+      <div className="w-full max-w-3xl lg:max-w-6xl mx-auto px-4 sm:px-6 min-w-0 flex flex-col gap-6">
         <div>
           <Link
             href={backHref}
@@ -104,8 +104,8 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
           </div>
         ) : null}
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)] lg:items-start">
-          <div className="flex flex-col gap-5">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)] lg:items-start min-w-0 w-full">
+          <div className="flex flex-col gap-5 min-w-0 w-full">
             {canPlay ? (
               <LessonWatchPlayer
                 lessonId={lesson.id}
@@ -137,8 +137,8 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
             )}
           </div>
 
-          <aside className="flex flex-col gap-5">
-            <Card className="p-5 sm:p-6">
+          <aside className="flex flex-col gap-5 min-w-0 w-full">
+            <Card className="w-full max-w-full overflow-hidden p-4 sm:p-6">
               <p className="text-overline font-semibold text-primary uppercase">
                 {t("eyebrow", { number: lesson.lessonOrder + 1 })}
               </p>

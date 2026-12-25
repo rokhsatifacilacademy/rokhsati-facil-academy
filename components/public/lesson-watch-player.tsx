@@ -165,14 +165,14 @@ function LessonWatchPlayer({
 
   if (googleDriveEmbedUrl) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 min-w-0 w-full">
         <div
           ref={gdriveContainerRef}
           onContextMenu={(e) => e.preventDefault()}
           className={cn(
             "select-none bg-black",
             isFullscreenFallback
-              ? "fixed inset-0 z-50 w-screen h-[100dvh]"
+              ? "fixed inset-0 z-50 w-full h-[100dvh]"
               : "relative w-full aspect-video overflow-hidden rounded-xl",
           )}
         >
