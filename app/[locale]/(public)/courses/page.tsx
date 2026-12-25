@@ -28,10 +28,10 @@ export default async function CoursesPage() {
   return (
     <div className="bg-background py-12 sm:py-16">
       <div className="container-page flex flex-col gap-10">
-        <header className="max-w-3xl">
-          <p className="text-overline font-semibold text-primary uppercase">{t("eyebrow")}</p>
-          <h1 className="mt-2 text-h1 font-semibold text-foreground">{t("title")}</h1>
-          <p className="mt-4 text-body-lg text-muted-foreground">{t("description")}</p>
+        <header className="mx-auto max-w-3xl text-center flex flex-col items-center">
+          <p className="text-overline font-semibold text-primary uppercase text-center">{t("eyebrow")}</p>
+          <h1 className="mt-2 text-h1 font-semibold text-foreground text-center">{t("title")}</h1>
+          <p className="mt-4 text-body-lg text-muted-foreground text-center mx-auto max-w-2xl">{t("description")}</p>
         </header>
 
         {catalog.courses.length === 0 ? (
@@ -50,19 +50,19 @@ export default async function CoursesPage() {
             <div className="flex flex-col gap-12">
               {catalog.courses.map((course) => (
                 <section key={course.id} aria-labelledby={`course-${course.id}`}>
-                  <div className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div className="max-w-3xl">
+                  <div className="flex flex-col items-center text-center gap-3 border-b border-border pb-5">
+                    <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
                       <h2
                         id={`course-${course.id}`}
-                        className="text-h2 font-semibold text-foreground"
+                        className="text-h2 font-semibold text-foreground text-center"
                       >
                         {course.title}
                       </h2>
                       {course.description ? (
-                        <p className="mt-2 text-body text-muted-foreground">{course.description}</p>
+                        <p className="mt-2 text-body text-muted-foreground text-center max-w-2xl mx-auto">{course.description}</p>
                       ) : null}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
                       <Badge variant="secondary">
                         {t("lessonsCount", { count: course.totalLessons })}
                       </Badge>

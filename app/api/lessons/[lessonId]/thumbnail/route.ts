@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { authorizeLessonThumbnail } from "@/lib/data/academy";
 import { apiError } from "@/lib/http/api";
+import { getCachedSignedImageUrl } from "@/lib/redis";
 import { createSignedStorageUrl } from "@/lib/supabase/storage";
 
 /**
@@ -20,7 +21,9 @@ async function handleThumbnail(context: { params: Promise<{ lessonId: string }> 
       return apiError(404, "notFound");
     }
 
-    const signed = await createSignedStorageUrl(decision.storagePath);
+    const signed = await getCachedSignedImageUrl(decision.storagePath, () =>
+      createSignedStorageUrl(decision.storagePath),
+    );
     if (!signed.ok) {
       return apiError(503, "storageUnavailable");
     }
