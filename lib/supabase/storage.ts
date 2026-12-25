@@ -15,8 +15,8 @@ export const LESSON_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"]
 export type LessonVideoMimeType = (typeof LESSON_VIDEO_MIME_TYPES)[number];
 export type LessonImageMimeType = (typeof LESSON_IMAGE_MIME_TYPES)[number];
 
-/** Hosted bucket hard limit (50 MB). */
-export const STORAGE_BUCKET_MAX_BYTES = 50 * 1024 * 1024;
+/** Effectively unlimited app-level upload limit (subject only to Supabase/host limits). */
+export const STORAGE_BUCKET_MAX_BYTES = Number.MAX_SAFE_INTEGER;
 export const DEFAULT_LESSON_VIDEO_MAX_BYTES = STORAGE_BUCKET_MAX_BYTES;
 export const MIN_LESSON_VIDEO_MAX_BYTES = 1024 * 1024;
 export const LESSON_THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024;

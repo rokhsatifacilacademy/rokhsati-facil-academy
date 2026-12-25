@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useRouter } from "@/i18n/navigation";
 import { formatBytes } from "@/lib/format";
+import { compressVideoToMaxSize } from "@/lib/video-compress";
 import { cn } from "@/lib/utils";
 
 type MediaKind = "video" | "thumbnail";
@@ -202,15 +203,31 @@ function AdminMediaUploader({
     inputRef.current?.click();
   };
 
-  const upload = () => {
+  const upload = async () => {
     if (!file || status === "uploading" || status === "processing") return;
 
     resetNotices();
     setStatus("uploading");
     setProgress(0);
 
+    let fileToUpload = file;
+    const TARGET_MAX_BYTES = 48 * 1024 * 1024;
+    if (isVideo && file.size > TARGET_MAX_BYTES) {
+      try {
+        toast.info("Compressing video to fit under 50 MB...");
+        fileToUpload = await compressVideoToMaxSize(file, TARGET_MAX_BYTES, (p) => {
+          setProgress(p);
+        });
+        setProgress(0);
+      } catch (err) {
+        setStatus("error");
+        toast.error(err instanceof Error ? err.message : "Video compression failed");
+        return;
+      }
+    }
+
     const form = new FormData();
-    form.append("file", file, file.name);
+    form.append("file", fileToUpload, fileToUpload.name);
 
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
@@ -322,6 +339,33 @@ function AdminMediaUploader({
             ? "secondary"
             : "outline";
 
+  const [gdriveUrl, setGdriveUrl] = React.useState("");
+  const [savingGdrive, setSavingGdrive] = React.useState(false);
+
+  const handleSaveGdrive = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gdriveUrl.trim()) return;
+    setSavingGdrive(true);
+    try {
+      const res = await fetch(`/api/admin/lessons/${encodeURIComponent(lessonId)}/gdrive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: gdriveUrl.trim() }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error || "Invalid Google Drive link");
+      }
+      toast.success("Google Drive video linked!");
+      setGdriveUrl("");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save Google Drive link");
+    } finally {
+      setSavingGdrive(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {/* Current stored object */}
@@ -356,6 +400,34 @@ function AdminMediaUploader({
           </p>
         )}
       </div>
+
+      {/* Google Drive link option for large videos (> 50 MB) */}
+      {isVideo ? (
+        <form
+          onSubmit={(e) => void handleSaveGdrive(e)}
+          className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4"
+        >
+          <p className="text-caption font-semibold text-muted-foreground uppercase">
+            Or paste Google Drive video link (for large videos)
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="url"
+              value={gdriveUrl}
+              onChange={(e) => setGdriveUrl(e.target.value)}
+              placeholder="https://drive.google.com/file/d/.../view"
+              className="flex-1 h-9 rounded-md border border-input bg-background px-3 text-sm"
+              disabled={savingGdrive}
+            />
+            <Button type="submit" size="sm" disabled={savingGdrive || !gdriveUrl.trim()}>
+              {savingGdrive ? "Saving..." : "Link Google Drive"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Make sure the Google Drive file is set to &quot;Anyone with the link can view&quot;. Students will watch it embedded without seeing the download link.
+          </p>
+        </form>
+      ) : null}
 
       {/* Dropzone */}
       <div

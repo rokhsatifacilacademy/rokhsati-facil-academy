@@ -9,7 +9,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getLessonViewMetadata, getStudentLessonProgress } from "@/lib/data/academy";
+import {
+  getLessonAuthorizationRecord,
+  getLessonViewMetadata,
+  getStudentLessonProgress,
+} from "@/lib/data/academy";
+import { getGoogleDriveEmbedUrl, isGoogleDriveStoragePath } from "@/lib/gdrive";
 import { durationInMinutes, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +56,14 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
   const viewer: ViewerRole = !user ? "guest" : user.role === "ADMIN" ? "admin" : "student";
 
   const canPlay = viewer === "admin" || viewer === "student" || lesson.isFree;
-  const progress = viewer === "student" ? await getStudentLessonProgress(lesson.id) : null;
+  const [progress, authRecord] = await Promise.all([
+    viewer === "student" ? getStudentLessonProgress(lesson.id) : Promise.resolve(null),
+    canPlay ? getLessonAuthorizationRecord(lesson.id) : Promise.resolve(null),
+  ]);
+  const googleDriveEmbedUrl =
+    authRecord?.videoStoragePath && isGoogleDriveStoragePath(authRecord.videoStoragePath)
+      ? getGoogleDriveEmbedUrl(authRecord.videoStoragePath)
+      : null;
 
   const backHref =
     viewer === "student" ? "/dashboard" : viewer === "admin" ? "/admin/lessons" : "/courses";
@@ -102,6 +114,7 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
                 viewer={viewer}
                 initialProgress={progress}
                 durationSeconds={lesson.durationSeconds}
+                googleDriveEmbedUrl={googleDriveEmbedUrl}
               />
             ) : (
               <Card className="flex flex-col items-center gap-4 p-8 text-center sm:p-12">

@@ -23,6 +23,7 @@ type LessonWatchPlayerProps = {
   viewer: ViewerRole;
   initialProgress: ProgressSnapshot | null;
   durationSeconds: number | null;
+  googleDriveEmbedUrl?: string | null;
 };
 
 const SAVE_INTERVAL_SECONDS = 8;
@@ -34,6 +35,7 @@ function LessonWatchPlayer({
   viewer,
   initialProgress,
   durationSeconds,
+  googleDriveEmbedUrl,
 }: LessonWatchPlayerProps) {
   const t = useTranslations("Public.watch");
   const videoRef = React.useRef<HTMLVideoElement>(null);
@@ -139,7 +141,26 @@ function LessonWatchPlayer({
   return (
     <div className="flex flex-col gap-4">
       <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
-        {errored ? (
+        {googleDriveEmbedUrl ? (
+          <div
+            className="relative size-full select-none"
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <iframe
+              src={googleDriveEmbedUrl}
+              title={title}
+              allow="autoplay; fullscreen; encrypted-media"
+              allowFullScreen
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              className="size-full border-0"
+            />
+            {/* Block top-right Google Drive pop-out / open-in-new-tab button */}
+            <div
+              aria-hidden="true"
+              className="absolute top-0 right-0 z-10 h-14 w-16 bg-transparent"
+            />
+          </div>
+        ) : errored ? (
           <div
             role="alert"
             className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center text-surface"

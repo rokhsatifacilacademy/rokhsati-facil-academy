@@ -62,6 +62,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { AdminMultiVideoUploadDialog } from "@/components/admin/admin-multi-video-upload-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -742,6 +743,19 @@ function AdminCoursesManager({
     courseId: "",
     unit: null,
   });
+  const [multiUploadDialog, setMultiUploadDialog] = React.useState<{
+    open: boolean;
+    courseId: string;
+    unitId: string;
+    unitTitle: string;
+    nextLessonOrder: number;
+  }>({
+    open: false,
+    courseId: "",
+    unitId: "",
+    unitTitle: "",
+    nextLessonOrder: 1,
+  });
   const [deleteTarget, setDeleteTarget] = React.useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = React.useState(false);
   const [expandedCourseId, setExpandedCourseId] = React.useState<string | null>(
@@ -1315,6 +1329,24 @@ function AdminCoursesManager({
                                 </Link>
                                 <Button
                                   type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={courseBusy}
+                                  onClick={() =>
+                                    setMultiUploadDialog({
+                                      open: true,
+                                      courseId: course.id,
+                                      unitId: unit.id,
+                                      unitTitle: unit.title,
+                                      nextLessonOrder: unitLessons.length + 1,
+                                    })
+                                  }
+                                >
+                                  <Upload className="size-3.5" aria-hidden="true" />
+                                  <span>Upload Videos</span>
+                                </Button>
+                                <Button
+                                  type="button"
                                   variant="ghost"
                                   size="sm"
                                   disabled={courseBusy || unitIndex === 0}
@@ -1558,6 +1590,15 @@ function AdminCoursesManager({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AdminMultiVideoUploadDialog
+        open={multiUploadDialog.open}
+        onOpenChange={(open) => setMultiUploadDialog((prev) => ({ ...prev, open }))}
+        courseId={multiUploadDialog.courseId}
+        unitId={multiUploadDialog.unitId}
+        unitTitle={multiUploadDialog.unitTitle}
+        nextLessonOrder={multiUploadDialog.nextLessonOrder}
+        onUploaded={() => router.refresh()}
+      />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment } from "react";
+
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 
@@ -238,7 +240,7 @@ function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-caption text-brand-text-muted-slate">
       {items.map((item, index) => (
-        <>
+        <Fragment key={`${item.label}-${index}`}>
           {index > 0 && (
             <span aria-hidden="true" className="text-brand-navy-deep/40">
               &rsaquo;
@@ -254,7 +256,7 @@ function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
           ) : (
             <span className="text-brand-navy-deep">{item.label}</span>
           )}
-        </>
+        </Fragment>
       ))}
     </div>
   );
