@@ -3,13 +3,14 @@ import { getTranslations } from "next-intl/server";
 
 import appBackgroundImage from "@/assets/herosection/app-background.webp";
 import heroBackgroundImage from "@/assets/herosection/hero-background.webp";
-import AudioReviewCarousel from "@/components/public/audio-review-carousel";
+import { HeroAudioReviews } from "@/components/public/hero-audio-reviews";
 import { CourseBrowser } from "@/components/public/course-browser";
 import { IntroVideo } from "@/components/public/intro-video";
 import { FaqAccordion, type FaqItem } from "@/components/public/faq-accordion";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { buildAcademyWhatsAppUrl } from "@/lib/config";
+import { getPublishedAudioReviews } from "@/lib/data/audio-reviews";
 import { getPublishedCatalog, getStudentLearningDashboard } from "@/lib/data/academy";
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,12 +25,13 @@ type LessonProgressSnapshot = {
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = (await params).locale;
-  const [t, exploreT, faqT, catalog, user] = await Promise.all([
+  const [t, exploreT, faqT, catalog, user, audioReviews] = await Promise.all([
     getTranslations("Public"),
     getTranslations("Public.explore"),
     getTranslations("Public.faq"),
     getPublishedCatalog(),
     getCurrentUser(),
+    getPublishedAudioReviews(),
   ]);
 
   const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl();
@@ -95,22 +97,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      {/* Student Reviews section — placed directly above the Hero */}
-      <section
-        id="reviews"
-        aria-labelledby="reviews-title"
-        className="border-b border-brand-border-hairline bg-brand-reviews-surface py-16 sm:py-20"
-      >
-        <div className="container-page">
-          <AudioReviewCarousel />
-        </div>
-      </section>
-
-      {/* Hero section — centered statement, intro video, dual CTA */}
+      {/* Expanded Hero section — all-in-one vertical stack */}
       <section
         id="hero"
-        aria-labelledby="hero-title"
-        className="relative overflow-hidden border-b border-brand-border-hairline py-16 sm:py-20"
+        aria-label="Rokhsati Fácil Academy"
+        className="relative w-full bg-cover bg-center overflow-x-hidden border-b border-brand-border-hairline min-h-[calc(100vh-72px)] py-10 md:py-16"
       >
         {/* Responsive hero background images */}
         <div className="absolute inset-0 z-0 pointer-events-none select-none">
@@ -131,109 +122,54 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             />
           </picture>
         </div>
-        {/* Gradient overlay — full brightness image underneath, dark tint on top */}
+
+        {/* Subtle dark translucent overlay/scrim */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(180deg, rgba(11, 34, 57, 0.92) 0%, rgba(6, 38, 77, 0.76) 30%, rgba(6, 38, 77, 0.28) 58%, rgba(6, 38, 77, 0) 82%)",
-          }}
+          className="absolute inset-0 z-0 bg-gradient-to-b from-[#0A2540]/60 via-[#0A2540]/45 to-[#0A2540]/70"
         />
-        <div className="relative z-20 container-page">
-          {/* Hero: centered motivational statement */}
-          <div className="mt-16 mx-auto max-w-2xl text-center">
-            <h2
-              id="hero-title"
-              className="mt-6 text-h1 font-extrabold tracking-tight text-white sm:mt-8 sm:text-display"
-            >
-              {t("hero.title")}
-            </h2>
-            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-white/90 sm:mt-8">
-              {t("hero.description")}
-            </p>
-          </div>
 
-          {/* Intro video block (centered 16:9 frame, centered play control, no autoplay) */}
-          {freeLesson ? (
-            <div className="mt-16 flex justify-center">
-              <IntroVideo
-                src={`/api/lessons/${encodeURIComponent(freeLesson.id)}/play`}
-                poster={freeLesson.thumbnailUrl ?? undefined}
-                title={t("introVideo.headline")}
-                ariaLabel={t("hero.freeLessonVideoLabel", {
-                  title: freeLesson.title,
-                })}
-              />
-            </div>
-          ) : null}
+        {/* Exact Vertical Stack Inside the Hero */}
+        <div className="relative z-10 w-full max-w-md md:max-w-6xl mx-auto px-4 flex flex-col items-center gap-5 md:gap-10">
+          {/* 1. Top — "Avis des étudiants" (Glassmorphic Audio Review Cards) */}
+          <HeroAudioReviews reviews={audioReviews} />
 
-          {/* Dual CTA row (free first lesson + WhatsApp) */}
-          <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+          {/* 2. Middle-Top — Presentation Video Player */}
+          <IntroVideo
+            src={
+              freeLesson
+                ? `/api/lessons/${encodeURIComponent(freeLesson.id)}/play`
+                : "/assets/VideoTa3rif.mp4"
+            }
+            poster={freeLesson?.thumbnailUrl ?? undefined}
+            ariaLabel={t("introVideo.headline")}
+          />
+
+          {/* 3. Middle-Bottom — Disclaimer Text */}
+          <p className="bg-[#0A2540]/55 backdrop-blur-sm border border-white/15 px-4 py-1.5 md:px-5 md:py-2 rounded-full text-[11px] leading-snug md:text-sm text-white/95 font-medium text-center max-w-xs md:max-w-none mx-auto">
+            Contenu de pratique académique. Ce ne sont pas des questions officielles de la DGT.
+          </p>
+
+          {/* 4. Bottom — Two CTA Buttons Side by Side */}
+          <div className="flex flex-col md:flex-row flex-wrap items-center justify-center gap-3 md:gap-4 w-full">
             <Link
               href={freeLessonCtaHref}
-              className={cn(
-                buttonVariants({ variant: "accent", size: "lg" }),
-                "rounded-xl bg-brand-yellow-gold text-brand-navy-deep shadow-sm",
-                "hover:bg-brand-yellow-gold-hover hover:shadow-md transition-colors",
-              )}
+              className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#FFC400] text-[#0A2540] hover:bg-[#FFC400]/90 transition-colors"
             >
-              <PlayCircle className="size-4" aria-hidden="true" />
-              <span>{t("hero.freeTrialCta")}</span>
+              <PlayCircle className="size-5 shrink-0" aria-hidden="true" />
+              <span>Essayez une leçon gratuite</span>
             </Link>
             {whatsappEnrollmentUrl ? (
               <a
                 href={whatsappEnrollmentUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(
-                  buttonVariants({ variant: "whatsapp", size: "lg" }),
-                  "rounded-xl shadow-sm",
-                  "hover:shadow-md transition-colors",
-                )}
+                className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#25D366] text-white hover:bg-[#22c35e] transition-colors"
               >
                 <WhatsAppIcon />
-                <span>{t("hero.whatsappCta")}</span>
+                <span>Inscription via WhatsApp</span>
               </a>
             ) : null}
-          </div>
-        </div>
-      </section>
-
-      {/* Academy introduction video (Ta3rifi): #intro */}
-      <section
-        id="intro"
-        aria-labelledby="intro-title"
-        className="scroll-mt-24 border-b border-brand-border-hairline bg-brand-surface-white py-16 sm:py-20"
-      >
-        <div className="container-page">
-          <div className="mx-auto max-w-2xl text-center mb-10">
-            <h2
-              id="intro-title"
-              className="text-h1 font-extrabold tracking-tight text-brand-navy-deep sm:text-display"
-            >
-              {t("introVideo.headline")}
-            </h2>
-            <p className="mx-auto mt-6 max-w-2xl text-body-lg text-brand-text-muted-slate sm:mt-8">
-              {t("introVideo.label")}
-            </p>
-          </div>
-          <div className="mt-16 flex justify-center">
-            <div
-              className={cn(
-                "relative mx-auto aspect-[16/9] w-full max-w-[720px] overflow-hidden rounded-xl border border-border bg-secondary shadow-sm",
-              )}
-            >
-              <video
-                id="intro-video-player"
-                src="/assets/VideoTa3rif.mp4"
-                playsInline
-                preload="metadata"
-                controls
-                aria-label={t("introVideo.headline")}
-                className="size-full object-contain object-center"
-              />
-            </div>
           </div>
         </div>
       </section>

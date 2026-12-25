@@ -4,22 +4,35 @@ import { Pause, Play } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type IntroVideoProps = {
   src: string;
   poster?: string;
-  title: string;
+  title?: string;
   ariaLabel: string;
+  durationLabel?: string;
 };
 
-export function IntroVideo({ src, poster, title, ariaLabel }: IntroVideoProps) {
+function formatDuration(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+export function IntroVideo({
+  src,
+  poster,
+  ariaLabel,
+  durationLabel = "1:42",
+}: IntroVideoProps) {
   const t = useTranslations("Public.introVideo");
   const commonT = useTranslations("Common");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
+  const [durationText, setDurationText] = useState(durationLabel);
 
   const toggle = useCallback(() => {
     const video = videoRef.current;
@@ -39,57 +52,76 @@ export function IntroVideo({ src, poster, title, ariaLabel }: IntroVideoProps) {
   }, [playing]);
 
   return (
-    <section id="intro-video" aria-labelledby="intro-video-title" className="mt-16">
-      <div className="mx-auto max-w-[960px]">
-        <div className="relative mx-auto aspect-[16/9] w-full max-w-[720px] overflow-hidden rounded-xl border border-border bg-secondary">
-          <video
-            ref={videoRef}
-            src={src}
-            poster={poster}
-            playsInline
-            preload="metadata"
-            aria-label={ariaLabel}
-            className="size-full object-cover object-center"
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onError={() => setError(true)}
-          />
-          {error ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface/95 p-6 text-center backdrop-blur-sm">
-              <h3 className="text-h3 font-semibold text-foreground">{t("unavailable")}</h3>
-            </div>
-          ) : null}
+    <div className="relative w-full max-w-3xl aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/25 bg-[#0A2540]/90">
+      <video
+        ref={videoRef}
+        src={src}
+        poster={poster}
+        playsInline
+        preload="metadata"
+        controls={playing}
+        aria-label={ariaLabel}
+        className="size-full object-cover object-top"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onLoadedMetadata={(e) => {
+          const dur = e.currentTarget.duration;
+          if (Number.isFinite(dur) && dur > 0) {
+            setDurationText(formatDuration(dur));
+          }
+        }}
+        onError={() => setError(true)}
+      />
+
+      {error ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0A2540]/95 p-6 text-center backdrop-blur-sm">
+          <h3 className="text-h3 font-semibold text-white">{t("unavailable")}</h3>
+        </div>
+      ) : null}
+
+      {/* Top overlay bar when paused/previewing */}
+      {!playing && !error ? (
+        <div className="pointer-events-none absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-[#0A2540]/90 via-[#0A2540]/60 to-transparent px-4 py-3">
+          <p className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white drop-shadow-sm">
+            <span aria-hidden="true">►</span>
+            <span>Vidéo de présentation - Rokhsati Fácil Academy</span>
+          </p>
+        </div>
+      ) : null}
+
+      {/* Centered play/pause button overlay */}
+      {!playing ? (
+        <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
           <button
             type="button"
             onClick={toggle}
-            aria-label={playing ? commonT("pause") : commonT("play")}
+            aria-label={commonT("play")}
             className={cn(
-              "absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2",
-              buttonVariants({ variant: "accent", size: "icon" }),
-              "h-14 w-14 shrink-0 transition-transform duration-150 hover:scale-[1.05] active:scale-95 disabled:opacity-50",
+              "pointer-events-auto w-14 h-14 md:w-16 md:h-16 rounded-full bg-white/95 text-[#0A2540] shadow-xl flex items-center justify-center",
+              "transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer",
             )}
           >
-            {playing ? (
-              <Pause
-                className="size-5 translate-x-0.5 fill-current rtl:-translate-x-0.5"
-                aria-hidden="true"
-              />
-            ) : (
-              <Play
-                className="size-5 translate-x-0.5 fill-current rtl:-translate-x-0.5"
-                aria-hidden="true"
-              />
-            )}
+            <Play className="size-7 fill-current ml-0.5" aria-hidden="true" />
           </button>
         </div>
-        <h3
-          id="intro-video-title"
-          className="mt-8 text-center text-h2 font-semibold text-foreground"
+      ) : (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={commonT("pause")}
+          className="sr-only"
         >
-          {title}
-        </h3>
-        <p className="mt-4 text-center text-small text-muted-foreground">{t("label")}</p>
-      </div>
-    </section>
+          <Pause className="size-5" aria-hidden="true" />
+        </button>
+      )}
+
+      {/* Duration pill in bottom-left corner when paused/previewing */}
+      {!playing && !error ? (
+        <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-full bg-[#0A2540]/80 backdrop-blur-sm border border-white/20 px-3 py-1 text-xs font-semibold text-white">
+          <span aria-hidden="true">► </span>
+          <span>{durationText}</span>
+        </div>
+      ) : null}
+    </div>
   );
 }
