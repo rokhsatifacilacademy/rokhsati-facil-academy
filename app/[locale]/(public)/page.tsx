@@ -241,68 +241,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </li>
             ))}
           </ul>
-
-          <div className="mt-14">
-            <div
-              className={cn(
-                "rounded-2xl border border-brand-border-hairline bg-brand-surface-white shadow-sm overflow-hidden",
-              )}
-            >
-              <table className="w-full text-sm text-left rtl:text-right">
-                <thead>
-                  <tr>
-                    <th className="bg-slate-50/90 px-4 py-3 font-semibold text-brand-text-muted-slate">
-                      {t("learnBand.table.headerTest")}
-                    </th>
-                    <th className="bg-slate-50/90 px-4 py-3 font-semibold text-brand-text-muted-slate">
-                      {t("learnBand.table.headerCorrection")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      <span lang="es" dir="ltr" className="mr-2">
-                        {t("learnBand.table.termVocab")}
-                      </span>
-                      — {t("learnBand.table.row1Test")}
-                    </td>
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      {t("learnBand.table.row1Correction")}
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      {locale === "ar" ? (
-                        <>
-                          <span lang="es" dir="ltr" className="mr-2">
-                            {t("learnBand.table.termTestPerLesson")}
-                          </span>
-                          — {t("learnBand.table.row2Test")}
-                        </>
-                      ) : (
-                        t("learnBand.table.row2Test")
-                      )}
-                    </td>
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      {t("learnBand.table.row2Correction")}
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-brand-section-tint/50 transition-colors">
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      <span lang="es" dir="ltr" className="mr-2">
-                        {t("learnBand.table.termDgt")}
-                      </span>
-                      — {t("learnBand.table.row3Test")}
-                    </td>
-                    <td className="border-t border-brand-border-hairline px-4 py-4">
-                      {t("learnBand.table.row3Correction")}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </section>
 
