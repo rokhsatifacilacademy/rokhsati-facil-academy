@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { BookOpen, Clock3, Lock, PlayCircle, Unlock } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,7 +35,11 @@ type PublicCourseCard = CatalogCourse & {
 };
 
 export default async function CoursesPage() {
-  const t = await getTranslations("Public.courses");
+  const [t, navT, locale] = await Promise.all([
+    getTranslations("Public.courses"),
+    getTranslations("Public.nav"),
+    getLocale(),
+  ]);
   const catalog = await getPublishedCatalog();
   const user = await getCurrentUser();
   const viewer: "guest" | "student" | "admin" = !user
@@ -132,7 +136,7 @@ export default async function CoursesPage() {
                 );
               })}
             </div>
-            <Link href={buildLoginPath(locale, `/${locale}/courses`)}>{t("login")}</Link>
+            <Link href={buildLoginPath(locale, `/${locale}/courses`)}>{navT("login")}</Link>
           </>
         )}
       </div>

@@ -34,7 +34,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     getPublishedAudioReviews(),
   ]);
 
-  const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl(locale);
+  const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl(
+    locale === "ar" || locale === "es" || locale === "fr" ? locale : undefined,
+  );
   const freeLesson = catalog.freeLesson;
   const freeLessonCtaHref = "/courses";
 

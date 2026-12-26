@@ -493,7 +493,7 @@ function GoogleDrivePlayer({
             <span>{progress.completed ? t("completedNotice") : t("progressSaved")}</span>
             <Button
               type="button"
-              variant={completedRef.current ? "success" : "outline"}
+              variant={completedRef.current ? "secondary" : "outline"}
               size="sm"
               onClick={handleMarkComplete}
               disabled={completedRef.current}
