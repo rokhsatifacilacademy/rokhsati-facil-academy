@@ -523,12 +523,14 @@ function UnitForm({
   nextOrder,
   onDone,
   onError,
+  thumbnailMaxBytes,
 }: {
   courseId: string;
   unit: AdminUnit | null;
   nextOrder: number;
   onDone: () => void;
   onError: (code: string) => void;
+  thumbnailMaxBytes: number;
 }) {
   const t = useTranslations("Admin");
   const router = useRouter();
@@ -537,6 +539,9 @@ function UnitForm({
   const [description, setDescription] = React.useState(unit?.description ?? "");
   const [sortOrder, setSortOrder] = React.useState(String(unit?.sortOrder ?? nextOrder));
   const [isPublished, setIsPublished] = React.useState(unit?.isPublished ?? true);
+  const [thumbnailFile, setThumbnailFile] = React.useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = React.useState<string | null>(null);
+  const [thumbnailUploading, setThumbnailUploading] = React.useState(false);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -572,6 +577,30 @@ function UnitForm({
         return;
       }
       toast.success(unit ? t("coursesManager.unitForm.saved") : t("coursesManager.unitForm.created"));
+      const createdId = unit ? unit.id : undefined;
+
+      // Upload unit thumbnail right after creation so it shows on the course page.
+      if (createdId && thumbnailFile) {
+        setThumbnailUploading(true);
+        try {
+          const form = new FormData();
+          form.append("file", thumbnailFile, thumbnailFile.name);
+          const response = await fetch(
+            `/api/admin/units/${encodeURIComponent(createdId)}/thumbnail`,
+            { method: "POST", body: form },
+          );
+          if (response.ok) {
+            toast.success(t("coursesManager.thumbnail.uploaded" as never));
+          } else {
+            toast.error(t("coursesManager.thumbnail.errors.uploadFailed" as never));
+          }
+        } catch {
+          toast.error(t("errors.unexpected"));
+        } finally {
+          setThumbnailUploading(false);
+        }
+      }
+
       onDone();
       router.refresh();
     } catch (error) {
@@ -580,6 +609,32 @@ function UnitForm({
     } finally {
       setPending(false);
     }
+  };
+
+  const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const lowerName = file.name.toLowerCase();
+    const ext = lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".") + 1) : "";
+    const allowedExt = ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "webp";
+    const maxLabel = formatBytes(thumbnailMaxBytes);
+    if (!allowedExt) {
+      toast.error(t("coursesManager.thumbnail.errors.unsupportedType" as never));
+      return;
+    }
+    if (file.size <= 0) {
+      toast.error(t("coursesManager.thumbnail.errors.empty" as never));
+      return;
+    }
+    if (file.size > thumbnailMaxBytes) {
+      toast.error(
+        t("coursesManager.thumbnail.errors.tooLarge" as never, { maxSize: maxLabel } as never),
+      );
+      return;
+    }
+    setThumbnailFile(file);
+    setThumbnailPreview(URL.createObjectURL(file));
+    event.target.value = "";
   };
 
   return (
@@ -653,6 +708,85 @@ function UnitForm({
           </label>
         </div>
       </div>
+
+      {/* Unit thumbnail upload */}
+      <fieldset disabled={pending} className="flex flex-col gap-3 rounded-lg border p-4">
+        <legend className="mb-1 text-small font-semibold text-foreground">
+          {t("coursesManager.unitForm.thumbnailLabel")}
+        </legend>
+        <p className="text-caption text-muted-foreground">
+          {t("coursesManager.unitForm.thumbnailHint")}
+        </p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background"
+          >
+            {thumbnailPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={thumbnailPreview}
+                alt=""
+                className="size-full object-cover"
+              />
+            ) : (
+              <ImageIcon className="size-6 text-muted-foreground" />
+            )}
+          </span>
+          <div className="flex flex-col gap-2 min-w-0">
+            <input
+              id="unit-thumbnail"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              className="sr-only"
+              tabIndex={-1}
+              disabled={pending || thumbnailUploading}
+              onChange={handleThumbnailChange}
+            />
+            <label
+              htmlFor="unit-thumbnail"
+              className={cn(
+                "flex flex-1 items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm font-medium transition-colors",
+                thumbnailFile
+                  ? "border-brand-yellow-gold bg-brand-yellow-gold/5 text-brand-navy-deep"
+                  : "border-border text-muted-foreground hover:border-brand-navy-deep hover:bg-background",
+              )}
+            >
+              {thumbnailUploading ? (
+                <>
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                  <span>{t("coursesManager.thumbnail.uploading")}</span>
+                </>
+              ) : thumbnailFile ? (
+                <>
+                  <ImageIcon className="size-4" aria-hidden="true" />
+                  <span>
+                    {thumbnailFile.name} ({formatBytes(thumbnailFile.size)})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Upload className="size-4" aria-hidden="true" />
+                  <span>{t("coursesManager.thumbnail.upload")}</span>
+                </>
+              )}
+            </label>
+            {thumbnailFile && !thumbnailUploading ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setThumbnailFile(null);
+                  setThumbnailPreview(null);
+                }}
+                className="text-caption text-destructive underline-offset-4 hover:underline"
+                disabled={pending}
+              >
+                {t("coursesManager.thumbnail.remove")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </fieldset>
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone} disabled={pending}>
@@ -1697,6 +1831,7 @@ function AdminCoursesManager({
               courseId={unitDialog.courseId}
               unit={unitDialog.unit}
               nextOrder={(unitsByCourse.get(unitDialog.courseId)?.length ?? 0) + 1}
+              thumbnailMaxBytes={thumbnailMaxBytes}
               onDone={() => setUnitDialog({ open: false, courseId: "", unit: null })}
               onError={(code) => toast.error(t(mutationErrorKey(code) as never))}
             />

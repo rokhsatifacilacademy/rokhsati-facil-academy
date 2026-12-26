@@ -2,20 +2,17 @@
 
 import { Fragment } from "react";
 
-import { useCallback, useMemo, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
-import { ArrowRight, BookOpen, CheckCircle2, Unlock } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Lock, Play, Unlock } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/format";
 import type { CatalogCourse, CatalogLesson } from "@/lib/data/academy";
-
-type DrillLevel = "course" | "lessons" | "episode";
 
 type LessonState = {
   status: string;
@@ -40,7 +37,7 @@ function courseForPermit(courses: CatalogCourse[], permit: string): CatalogCours
 
 export function CourseBrowser({ courses, courseProgress, lessonProgress }: CourseBrowserProps) {
   const [activePermit, setActivePermit] = useState<string>(PERMITS[0]);
-  const [drillCourse, setDrillCourse] = useState<CatalogCourse | null>(null);
+  const [isCourseOpen, setIsCourseOpen] = useState(false);
 
   const activeCourse = useMemo(
     () => courseForPermit(courses, activePermit),
@@ -49,49 +46,51 @@ export function CourseBrowser({ courses, courseProgress, lessonProgress }: Cours
 
   const selectPermit = useCallback((permit: string) => {
     setActivePermit(permit);
-    setDrillCourse(null);
+    setIsCourseOpen(false);
   }, []);
 
   const exploreT = useTranslations("Public.explore");
 
   return (
     <div className="mt-12">
-      <div
-        role="tablist"
-        aria-label={exploreT("title")}
-        dir="ltr"
-        className="inline-flex bg-white/90 border border-slate-200/80 p-1.5 rounded-2xl shadow-sm"
-      >
-        {PERMITS.map((permit) => (
-          <button
-            key={permit}
-            role="tab"
-            aria-selected={activePermit === permit}
-            dir="ltr"
-            type="button"
-            onClick={() => selectPermit(permit)}
-            className={cn(
-              "shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-              activePermit === permit
-                ? "bg-brand-reviews-yellow text-brand-reviews-navy-deep font-bold shadow-sm"
-                : "text-brand-reviews-navy-deep/60 hover:text-brand-reviews-navy-deep hover:bg-brand-reviews-surface/70",
-            )}
-          >
-            {permit}
-          </button>
-        ))}
-      </div>
+      {!isCourseOpen && (
+        <div
+          role="tablist"
+          aria-label={exploreT("title")}
+          dir="ltr"
+          className="inline-flex bg-white/90 border border-slate-200/80 p-1.5 rounded-2xl shadow-sm"
+        >
+          {PERMITS.map((permit) => (
+            <button
+              key={permit}
+              role="tab"
+              aria-selected={activePermit === permit}
+              dir="ltr"
+              type="button"
+              onClick={() => selectPermit(permit)}
+              className={cn(
+                "shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
+                activePermit === permit
+                  ? "bg-brand-reviews-yellow text-brand-reviews-navy-deep font-bold shadow-sm"
+                  : "text-brand-reviews-navy-deep/60 hover:text-brand-reviews-navy-deep hover:bg-brand-reviews-surface/70",
+              )}
+            >
+              {permit}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {drillCourse ? (
+      {isCourseOpen && activeCourse ? (
         <CourseDrilldown
-          course={drillCourse}
+          course={activeCourse}
           permit={activePermit}
-          onClose={() => setDrillCourse(null)}
+          onClose={() => setIsCourseOpen(false)}
           courseProgress={courseProgress}
           lessonProgress={lessonProgress}
         />
       ) : activeCourse ? (
-        <FeaturedCourseCard course={activeCourse} onExplore={() => setDrillCourse(activeCourse)} />
+        <FeaturedCourseCard course={activeCourse} onExplore={() => setIsCourseOpen(true)} />
       ) : courses.length === 0 ? (
         <EmptyCoursesCard />
       ) : (
@@ -158,8 +157,9 @@ function FeaturedCourseCard({
               ))}
           </div>
           <div className="mt-6 text-right">
-            <Link
-              href={`/courses#course-${course.id}`}
+            <button
+              type="button"
+              onClick={onExplore}
               className={cn(
                 "inline-flex items-center gap-2 rounded-xl px-6 py-3 font-bold transition-all duration-200",
                 "bg-brand-reviews-yellow text-brand-reviews-navy-deep",
@@ -168,7 +168,7 @@ function FeaturedCourseCard({
             >
               <span>{t("viewCourse")}</span>
               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-            </Link>
+            </button>
           </div>
         </div>
         <div className="md:col-span-5">
@@ -283,41 +283,177 @@ function CourseDrilldown({
   lessonProgress,
 }: CourseDrilldownProps) {
   const t = useTranslations("Public.courseBrowser");
-  const learnBandT = useTranslations("Public.learnBand");
   const coursesT = useTranslations("Public.courses");
   const commonT = useTranslations("Common");
-  const locale = useLocale();
-  const [level, setLevel] = useState<DrillLevel>("course");
-  const [lesson, setLesson] = useState<CatalogLesson | null>(null);
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(true);
+  const [expandedUnitIds, setExpandedUnitIds] = useState<Set<string>>(() => {
+    const ids = new Set<string>();
+    for (const lesson of course.lessons) {
+      if (lesson.unitId) {
+        ids.add(lesson.unitId);
+      }
+    }
+    return ids;
+  });
+  const [view, setView] = useState<"chapters" | "lessons">("chapters");
 
   const courseState = courseProgress.get(course.id);
-  const coursePercent =
-    courseState && courseState.total > 0
-      ? Math.round((courseState.completed / courseState.total) * 100)
-      : 0;
-  const lessonState = lesson ? (lessonProgress.get(lesson.id) ?? null) : null;
-  const lessonPercent = lessonState?.progressPercent ?? 0;
+  const totalLessons = course.lessons.length;
+  const completedLessons = courseState?.completed ?? 0;
+  const coursePercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+  // Group lessons by unit (chapter)
+  const unitsMap = useMemo(() => {
+    const map = new Map<string, { code: string | null; title: string; lessons: CatalogLesson[] }>();
+
+    for (const lesson of course.lessons) {
+      if (lesson.unitId) {
+        const entry =
+          map.get(lesson.unitId) ??
+          {
+            code: lesson.unitCode ?? null,
+            title: lesson.unitTitle ?? "",
+            lessons: [],
+          };
+        entry.lessons.push(lesson);
+        map.set(lesson.unitId, entry);
+      }
+      // Lessons without an assigned unit are not rendered as a chapter.
+    }
+
+    return map;
+  }, [course.lessons]);
+
+  const units = Array.from(unitsMap.entries());
+
+  // Auto-resolve loading state after mount (course changes force remount via key prop)
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleBack = () => {
+    onClose();
+  };
+
+  const toggleUnit = (unitId: string) => {
+    setExpandedUnitIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(unitId)) next.delete(unitId);
+      else next.add(unitId);
+      return next;
+    });
+  };
+
+  const isUnitExpanded = (unitId: string) => expandedUnitIds.has(unitId);
 
   const breadcrumbItems = useMemo(() => {
     const items: { label: string; href?: string }[] = [
       { label: permit, href: undefined },
       { label: t("curso"), href: undefined },
     ];
-    if (level !== "course") items.push({ label: t("lecciones"), href: undefined });
-    if (level === "episode" && lesson) items.push({ label: lesson.title, href: undefined });
+    if (view === "lessons") items.push({ label: t("lecciones"), href: undefined });
     return items;
-  }, [level, lesson, permit, t]);
+  }, [view, permit, t]);
 
-  const handleBack = () => {
-    if (level === "course") {
-      onClose();
-    } else if (level === "lessons") {
-      setLevel("course");
-    } else {
-      setLevel("lessons");
-      setLesson(null);
-    }
-  };
+  if (isLoading) {
+    return (
+      <section id="course-drilldown" aria-labelledby="drilldown-title" className="mt-12">
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-lg border border-brand-border-hairline bg-brand-surface-white px-3 py-1.5 text-small font-semibold text-brand-navy-deep",
+              "hover:bg-brand-section-tint transition-colors",
+            )}
+            aria-label={commonT("close")}
+          >
+            <span>{commonT("close")}</span>
+          </button>
+          <nav aria-label={commonT("breadcrumb")} className="flex items-center gap-1">
+            <Breadcrumb
+              items={[
+                { label: permit, href: undefined },
+                { label: t("curso"), href: undefined },
+              ]}
+            />
+          </nav>
+        </div>
+
+        <div className="max-w-4xl mx-auto">
+          <h2
+            id="drilldown-title"
+            className="text-h2 font-semibold text-brand-navy-deep animate-pulse bg-slate-200/80 rounded h-8 w-1/3"
+          />
+          <p className="mt-3 text-small text-brand-text-muted-slate animate-pulse bg-slate-200/80 rounded h-4 w-1/2" />
+
+          <div className="mt-8">
+            <div className="mb-2 flex items-center justify-between gap-2 text-caption font-semibold text-brand-text-muted-slate">
+              <span className="animate-pulse bg-slate-200/80 rounded h-4 w-1/4" />
+              <span className="animate-pulse bg-slate-200/80 rounded h-4 w-1/6" />
+            </div>
+            <div className="mt-2 h-2 bg-slate-200/80 rounded-full w-full animate-pulse" />
+            <p className="mt-3 text-caption text-brand-text-muted-slate animate-pulse bg-slate-200/80 rounded h-4 w-1/3" />
+          </div>
+
+          <div className="mt-6 max-w-4xl space-y-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="rounded-2xl border border-slate-200/70 bg-white p-5 animate-pulse"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-24 h-16 shrink-0 bg-slate-200/80 rounded-xl" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-slate-200/80 rounded w-3/4" />
+                    <div className="h-4 bg-slate-200/80 rounded w-1/2" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (units.length === 0) {
+    return (
+      <section id="course-drilldown" aria-labelledby="drilldown-title" className="mt-12">
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-lg border border-brand-border-hairline bg-brand-surface-white px-3 py-1.5 text-small font-semibold text-brand-navy-deep",
+              "hover:bg-brand-section-tint transition-colors",
+            )}
+            aria-label={commonT("close")}
+          >
+            <span>{commonT("close")}</span>
+          </button>
+          <nav aria-label={commonT("breadcrumb")} className="flex items-center gap-1">
+            <Breadcrumb
+              items={[
+                { label: permit, href: undefined },
+                { label: t("curso"), href: undefined },
+              ]}
+            />
+          </nav>
+        </div>
+        <div className="max-w-4xl mx-auto text-center">
+          <h2 id="drilldown-title" className="text-h2 font-semibold text-brand-navy-deep">
+            {course.title}
+          </h2>
+          <p className="mt-3 text-small text-brand-text-muted-slate">
+            {coursesT("emptyLessons")}
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="course-drilldown" aria-labelledby="drilldown-title" className="mt-12">
@@ -329,45 +465,44 @@ function CourseDrilldown({
             "inline-flex items-center gap-2 rounded-lg border border-brand-border-hairline bg-brand-surface-white px-3 py-1.5 text-small font-semibold text-brand-navy-deep",
             "hover:bg-brand-section-tint transition-colors",
           )}
-          aria-label={level === "course" ? commonT("close") : commonT("previous")}
+          aria-label={commonT("close")}
         >
-          {level === "course" ? null : (
-            <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-          )}
-          <span>{level === "course" ? commonT("close") : commonT("previous")}</span>
+          <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
+          <span>{commonT("close")}</span>
         </button>
         <nav aria-label={commonT("breadcrumb")} className="flex items-center gap-1">
           <Breadcrumb items={breadcrumbItems} />
         </nav>
       </div>
 
-      {level === "course" && (
-        <>
-          <h2 id="drilldown-title" className="text-h2 font-semibold text-brand-navy-deep">
-            {t("curso")}
-          </h2>
+      <div className="max-w-4xl mx-auto">
+        <h2 id="drilldown-title" className="text-h2 font-semibold text-brand-navy-deep">
+          {course.title}
+        </h2>
+        {course.description ? (
           <p className="mt-3 text-small text-brand-text-muted-slate">{course.description}</p>
-          <div className="mt-8">
-            <div className="mb-2 flex items-center justify-between gap-2 text-caption font-semibold text-brand-text-muted-slate">
-              <span>{t("progressTitle")}</span>
-              <span>{coursePercent}%</span>
-            </div>
-            <Progress
-              value={coursePercent}
-              aria-label={`${t("progressTitle")} — ${course.title}`}
-              className="mt-2"
-            />
-            <p className="mt-3 text-caption text-brand-text-muted-slate">
-              {t("courseProgress", {
-                completed: courseState?.completed ?? 0,
-                total: courseState?.total ?? 0,
-              })}
-            </p>
+        ) : null}
+
+        <div className="mt-8">
+          <div className="mb-2 flex items-center justify-between gap-2 text-caption font-semibold text-brand-text-muted-slate">
+            <span>{t("progressTitle")}</span>
+            <span>{coursePercent}%</span>
           </div>
-          <div className="mt-10">
+          <Progress
+            value={coursePercent}
+            aria-label={`${t("progressTitle")} — ${course.title}`}
+            className="mt-2"
+          />
+          <p className="mt-3 text-caption text-brand-text-muted-slate">
+            {t("courseProgress", { completed: completedLessons, total: totalLessons })}
+          </p>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between">
+          {view === "chapters" ? (
             <button
               type="button"
-              onClick={() => setLevel("lessons")}
+              onClick={() => setView("lessons")}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg border border-brand-border-hairline bg-brand-surface-white px-4 py-2 text-sm font-semibold text-brand-navy-deep",
                 "hover:bg-brand-section-tint transition-colors",
@@ -376,75 +511,186 @@ function CourseDrilldown({
               <span>{t("lecciones")}</span>
               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
             </button>
-          </div>
-        </>
-      )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView("chapters")}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-lg border border-brand-border-hairline bg-brand-surface-white px-4 py-2 text-sm font-semibold text-brand-navy-deep",
+                "hover:bg-brand-section-tint transition-colors",
+              )}
+            >
+              <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
+              <span>{t("curso")}</span>
+            </button>
+          )}
+        </div>
 
-      {level === "lessons" && (
-        <>
-          <h2 className="text-h2 font-semibold text-brand-navy-deep">{t("lecciones")}</h2>
-          {course.lessons.length === 0 ? (
-            <p className="mt-3 text-small text-brand-text-muted-slate">
-              {coursesT("emptyLessons")}
-            </p>
-          ) : null}
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {course.lessons.map((lesson) => {
-              const state = lessonProgress.get(lesson.id) ?? null;
+        {view === "chapters" ? (
+          <div className="mt-4 space-y-3">
+            {units.map(([unitId, unit]) => {
+              const isExpanded = isUnitExpanded(unitId);
+              const unitCompleted =
+                unit.lessons.length > 0 &&
+                unit.lessons.every((l) => {
+                  const state = lessonProgress.get(l.id);
+                  return state?.status === "COMPLETED";
+                });
+              const unitCoverUrl = unit.lessons[0]?.unitThumbnailUrl ?? null;
+
               return (
-                <LessonTile
-                  key={lesson.id}
-                  lesson={lesson}
-                  state={state}
-                  onSelect={() => {
-                    setLesson(lesson);
-                    setLevel("episode");
-                  }}
-                />
+                <div
+                  key={unitId}
+                  className="rounded-2xl border border-slate-200/70 bg-white shadow-[0_4px_20px_rgba(10,37,64,0.04)] overflow-hidden transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleUnit(unitId)}
+                    className="relative flex w-full items-center justify-center gap-4 px-5 py-4 bg-transparent border-none text-left hover:bg-slate-50/50 transition-colors focus-visible:outline-none"
+                    aria-expanded={isExpanded}
+                  >
+                    {/* Left edge (RTL start): expand/collapse chevron */}
+                    <div className="absolute left-5 flex items-center gap-2 text-xs text-slate-500 shrink-0">
+                      {unitCompleted ? (
+                        <CheckCircle2 className="size-4 text-brand-emerald" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight
+                          className={`size-4 text-brand-text-muted-slate transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    {/* Center: Unit image + title stacked or side-by-side */}
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
+                      {unitCoverUrl ? (
+                        <img
+                          src={unitCoverUrl}
+                          alt=""
+                          className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl object-cover shadow-sm ring-1 ring-slate-900/5 shrink-0"
+                        />
+                      ) : null}
+                      <div>
+                        <h3 className="text-sm font-semibold text-brand-navy-deep leading-tight">
+                          {unit.code ? `${unit.code}: ${unit.title}` : unit.title}
+                        </h3>
+                        <p className="text-xs text-brand-text-muted-slate">
+                          {unit.lessons.length} {unit.lessons.length === 1 ? t("lessonSingular") : t("lessonPlural")}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right edge: visual balance spacer (keeps center perfectly centered) */}
+                    <div className="absolute right-5 flex items-center gap-2 text-xs text-slate-500 shrink-0" />
+                  </button>
+
+                  {isExpanded && (
+                    <div className="border-t border-slate-100 divide-y divide-slate-100">
+                      {unit.lessons.map((lesson) => {
+                        const state = lessonProgress.get(lesson.id);
+                        const isCompleted = state?.status === "COMPLETED";
+                        const duration = lesson.durationSeconds
+                          ? formatDuration(lesson.durationSeconds)
+                          : null;
+                        const lessonCoverUrl = lesson.thumbnailUrl ?? null;
+
+                        return (
+                          <Link
+                            key={lesson.id}
+                            href={`/courses/${lesson.id}`}
+                            className={cn(
+                              "flex items-center justify-between gap-4 px-4 py-3 border-none bg-transparent text-left hover:bg-slate-50/50 transition-colors focus-visible:outline-none",
+                              isCompleted ? "bg-green-50/50" : "",
+                            )}
+                          >
+                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                              <div className="flex-1 min-w-0">
+                                <span className="block text-sm font-medium text-brand-navy-deep">
+                                  {lesson.title}
+                                </span>
+                                {duration ? (
+                                  <span className="block text-xs text-brand-text-muted-slate">
+                                    {duration}
+                                  </span>
+                                ) : null}
+                                <div className="mt-1 flex items-center gap-2">
+                                  {lesson.isFree ? (
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFC400]/20 text-[#0A2540] text-[10px] font-semibold"
+                                    >
+                                      {coursesT("freeLabel")}
+                                    </span>
+                                  ) : (
+                                    <Lock className="size-3.5 text-brand-text-muted-slate" aria-hidden="true" />
+                                  )}
+                                  <ChevronRight
+                                    className="shrink-0 size-4 text-brand-text-muted-slate/50"
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            {lessonCoverUrl ? (
+                              <div className="relative shrink-0 group">
+                                <img
+                                  src={lessonCoverUrl}
+                                  alt=""
+                                  className="w-28 sm:w-36 aspect-video rounded-lg object-cover shadow-sm ring-1 ring-slate-900/5"
+                                />
+                                {!lesson.isFree ? (
+                                  <div className="absolute top-1 right-1 z-10 flex items-center justify-center w-5 h-5 rounded-full bg-[#0A2540]/80 text-white text-[10px] font-bold">
+                                    <Lock className="size-3" aria-hidden="true" />
+                                  </div>
+                                ) : null}
+                                {!lesson.isFree ? null : (
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Play className="size-5 text-white" aria-hidden="true" />
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="shrink-0 w-28 sm:w-36 aspect-video rounded-lg bg-slate-100 flex items-center justify-center text-brand-text-muted-slate/40">
+                                <Play className="size-6" aria-hidden="true" />
+                              </div>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
-          </ul>
-        </>
-      )}
-
-      {level === "episode" && lesson && (
-        <>
-          <h2 className="text-h2 font-semibold text-brand-navy-deep">{lesson.title}</h2>
-          <p className="mt-3 text-small text-brand-text-muted-slate">{lesson.description}</p>
-          <div className="mt-8">
-            <div className="mb-2 flex items-center justify-between gap-2 text-caption font-semibold text-brand-text-muted-slate">
-              <span>{t("progressTitle")}</span>
-              <span>{lessonPercent}%</span>
-            </div>
-            <Progress
-              value={lessonPercent}
-              aria-label={`${t("progressTitle")} — ${lesson.title}`}
-              className="mt-2"
-            />
           </div>
-          <ul className="mt-8 divide-y divide-brand-border-hairline rounded-xl border border-brand-border-hairline bg-brand-surface-white">
-            <EpisodeRow
-              label={t("episodeLabel", { number: 1 })}
-              lesson={lesson}
-              state={lessonState}
-            />
-            <EpisodeRow
-              label={
-                <>
-                  {t("vocabRow")}
-                  {locale === "ar" ? (
-                    <span lang="es" dir="ltr" className="ml-2">
-                      &middot; {learnBandT("table.termVocab")}
-                    </span>
-                  ) : null}
-                </>
-              }
-              lesson={lesson}
-              state={lessonState}
-            />
-          </ul>
-        </>
-      )}
+        ) : (
+          <div className="mt-4">
+            <h3 className="text-h3 font-semibold text-brand-navy-deep mb-4">
+              {t("lecciones")}
+            </h3>
+            {course.lessons.length === 0 ? (
+              <p className="text-small text-brand-text-muted-slate">
+                {coursesT("emptyLessons")}
+              </p>
+            ) : (
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {course.lessons.map((lesson) => {
+                  const state = lessonProgress.get(lesson.id) ?? null;
+                  return (
+                    <LessonTile
+                      key={lesson.id}
+                      lesson={lesson}
+                      state={state}
+                      onSelect={() => {
+                        router.push(`/courses/${encodeURIComponent(lesson.id)}`);
+                      }}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -514,47 +760,5 @@ function LessonTile({
         </div>
       </div>
     </button>
-  );
-}
-
-function EpisodeRow({
-  label,
-  lesson,
-  state,
-}: {
-  label: React.ReactNode;
-  lesson: CatalogLesson;
-  state: LessonState | null;
-}) {
-  const t = useTranslations("Public.courseBrowser");
-  const completed = state?.status === "COMPLETED";
-  const inProgress = state?.status === "IN_PROGRESS";
-
-  return (
-    <li className="p-4 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span dir="auto" className="text-small text-brand-navy-deep">
-          {label}
-        </span>
-        {completed ? (
-          <span className="flex items-center gap-1.5 font-semibold text-brand-emerald">
-            <CheckCircle2 className="size-3.5" aria-hidden="true" />
-            {t("stateCompleted")}
-          </span>
-        ) : inProgress ? (
-          <span className="font-semibold text-brand-emerald">{t("stateResume")}</span>
-        ) : (
-          <Link
-            href={`/courses/${lesson.id}`}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "rounded-lg text-brand-navy-deep hover:bg-brand-section-tint",
-            )}
-          >
-            {t("stateBegin")}
-          </Link>
-        )}
-      </div>
-    </li>
   );
 }

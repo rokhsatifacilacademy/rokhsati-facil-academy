@@ -407,6 +407,9 @@
       "stateBegin": "Comenzar",
       "stateResume": "Reanudar",
       "vocabRow": "Lección de vocabulario",
+      "noUnit": "Sin unidad",
+      "lessonSingular": "lección",
+      "lessonPlural": "lecciones",
       "emptyCourses": "No hay cursos publicados aún"
     },
     "introVideo": {
@@ -2486,6 +2489,8 @@
         "publicationLabel": "Publicación",
         "publishedLabel": "Publicada",
         "publishedHint": "Visible en el catálogo público cuando el curso también está publicado.",
+        "thumbnailLabel": "Imagen de la unidad",
+        "thumbnailHint": "PNG, JPEG o WebP (máx. 5 MB). Se muestra en el catálogo del curso.",
         "save": "Guardar cambios",
         "saved": "Unidad actualizada.",
         "created": "Unidad creada."

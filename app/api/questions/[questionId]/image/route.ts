@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ questi
     if (!signed.ok) return apiError(503, "storageUnavailable");
 
     const response = NextResponse.redirect(signed.signedUrl, 307);
-    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Cache-Control", "public, max-age=300");
     return response;
   } catch {
     return apiError(500, "unexpected");

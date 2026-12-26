@@ -73,6 +73,10 @@ export type CatalogLesson = {
   courseId: string;
   courseTitle: string;
   courseDescription: string;
+  unitId: string | null;
+  unitCode: string | null;
+  unitTitle: string | null;
+  unitThumbnailUrl: string | null;
   title: string;
   description: string;
   lessonOrder: number;
@@ -312,6 +316,10 @@ function optionalDurationSeconds(value: unknown): number | null | "invalid" {
 
 function thumbnailUrlFor(lessonId: string, thumbnailPath: string | null) {
   return thumbnailPath ? `/api/lessons/${encodeURIComponent(lessonId)}/thumbnail` : null;
+}
+
+function unitThumbnailUrlFor(unitId: string, thumbnailPath: string | null) {
+  return thumbnailPath ? `/api/units/${encodeURIComponent(unitId)}/thumbnail` : null;
 }
 
 function accessOf(isFree: number | boolean) {
@@ -625,6 +633,10 @@ type CatalogQueryRow = {
   course_description: string;
   course_language: CourseLanguage;
   lesson_id: string | null;
+  unit_id: string | null;
+  unit_code: string | null;
+  unit_title: string | null;
+  unit_thumbnail_path: string | null;
   title: string | null;
   description: string | null;
   lesson_order: number | null;
@@ -658,7 +670,7 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
   const { data: lessons, error: lessonsError } = await client
     .from("lessons")
     .select(
-      "id, course_id, title, description, lesson_order, duration_seconds, is_free, thumbnail_path, created_at",
+      "id, course_id, unit_id, title, description, lesson_order, duration_seconds, is_free, thumbnail_path, created_at, units(code, title, thumbnail_path)",
     )
     .in("course_id", courseIds)
     .eq("is_published", true)
@@ -672,6 +684,10 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
     Array<{
       id: string;
       course_id: string;
+      unit_id: string | null;
+      unit_code: string | null;
+      unit_title: string | null;
+      unit_thumbnail_path: string | null;
       title: string;
       description: string;
       lesson_order: number;
@@ -679,11 +695,16 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
       is_free: boolean;
       thumbnail_path: string | null;
       created_at: string;
+      units: { code: string | null; title: string; thumbnail_path: string | null }[] | null;
     }>
   >();
   for (const row of (lessons ?? []) as Array<{
     id: string;
     course_id: string;
+    unit_id: string | null;
+    unit_code: string | null;
+    unit_title: string | null;
+    unit_thumbnail_path: string | null;
     title: string;
     description: string;
     lesson_order: number;
@@ -691,9 +712,15 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
     is_free: boolean;
     thumbnail_path: string | null;
     created_at: string;
+    units: { code: string | null; title: string; thumbnail_path: string | null }[] | null;
   }>) {
     const list = lessonsByCourse.get(row.course_id) ?? [];
-    list.push(row);
+    list.push({
+      ...row,
+      unit_code: row.units?.[0]?.code ?? null,
+      unit_title: row.units?.[0]?.title ?? null,
+      unit_thumbnail_path: row.units?.[0]?.thumbnail_path ?? null,
+    });
     lessonsByCourse.set(row.course_id, list);
   }
 
@@ -710,6 +737,10 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
       rows.push({
         ...base,
         lesson_id: null,
+        unit_id: null,
+        unit_code: null,
+        unit_title: null,
+        unit_thumbnail_path: null,
         title: null,
         description: null,
         lesson_order: null,
@@ -724,6 +755,10 @@ async function loadCatalogRows(): Promise<CatalogQueryRow[]> {
       rows.push({
         ...base,
         lesson_id: lesson.id,
+        unit_id: lesson.unit_id,
+        unit_code: lesson.unit_code,
+        unit_title: lesson.unit_title,
+        unit_thumbnail_path: lesson.unit_thumbnail_path,
         title: lesson.title,
         description: lesson.description,
         lesson_order: lesson.lesson_order,
@@ -748,6 +783,12 @@ function mapCatalogLesson(row: CatalogQueryRow): CatalogLesson | null {
     courseId: row.course_id,
     courseTitle: row.course_title,
     courseDescription: row.course_description,
+    unitId: row.unit_id ?? null,
+    unitCode: row.unit_code ?? null,
+    unitTitle: row.unit_title ?? null,
+    unitThumbnailUrl: row.unit_thumbnail_path && row.unit_id
+      ? unitThumbnailUrlFor(row.unit_id, row.unit_thumbnail_path)
+      : null,
     title: row.title,
     description: row.description ?? "",
     lessonOrder: Number(row.lesson_order),
@@ -1200,6 +1241,44 @@ export async function authorizeLessonThumbnail(
   }
 
   return { allowed: true, storagePath: record.thumbnailPath };
+}
+
+/**
+ * Thumbnails are unit/chapter metadata: published units may show their
+ * thumbnail. Draft units are admin-only.
+ */
+export async function authorizeUnitThumbnail(
+  unitId: string,
+): Promise<{ allowed: true; storagePath: string } | { allowed: false }> {
+  if (!isUuid(unitId)) {
+    return { allowed: false };
+  }
+
+  const client = getServiceClient();
+  const { data: unit, error: unitError } = await client
+    .from("units")
+    .select("id, thumbnail_path, is_published, course_id")
+    .eq("id", unitId)
+    .maybeSingle();
+  throwIfError(unitError, "Failed to load unit");
+  if (!unit || !unit.thumbnail_path) {
+    return { allowed: false };
+  }
+
+  const row = unit as { id: string; thumbnail_path: string | null; is_published: boolean; course_id: string };
+
+  const user = await getCurrentUser();
+  const isAdmin = user?.role === "ADMIN";
+
+  if (!isAdmin && !row.is_published) {
+    return { allowed: false };
+  }
+
+  if (!row.thumbnail_path) {
+    return { allowed: false };
+  }
+
+  return { allowed: true, storagePath: row.thumbnail_path };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1988,6 +2067,7 @@ export type AdminUnit = {
   sortOrder: number;
   isPublished: boolean;
   lessonCount: number;
+  hasThumbnail: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -1997,7 +2077,7 @@ export async function listAdminUnits(courseId?: string): Promise<AdminUnit[]> {
   const client = getServiceClient();
   let unitsQuery = client
     .from("units")
-    .select("id, course_id, title, description, sort_order, is_published, created_at, updated_at");
+    .select("id, course_id, title, description, sort_order, is_published, thumbnail_path, created_at, updated_at");
   if (courseId && isUuid(courseId)) {
     unitsQuery = unitsQuery.eq("course_id", courseId);
   } else if (courseId) {
@@ -2038,6 +2118,7 @@ export async function listAdminUnits(courseId?: string): Promise<AdminUnit[]> {
     description: string;
     sort_order: number;
     is_published: boolean;
+    thumbnail_path: string | null;
     created_at: string;
     updated_at: string;
   }>)
@@ -2060,6 +2141,7 @@ export async function listAdminUnits(courseId?: string): Promise<AdminUnit[]> {
       description: row.description,
       sortOrder: Number(row.sort_order),
       isPublished: row.is_published === true,
+      hasThumbnail: Boolean(row.thumbnail_path),
       lessonCount: lessonCounts.get(row.id) ?? 0,
       createdAt: toIsoRequired(row.created_at),
       updatedAt: toIsoRequired(row.updated_at),
@@ -2164,6 +2246,91 @@ export async function updateUnit(unitId: string, input: UnitInput): Promise<Muta
       .eq("id", unitId);
     throwIfError(error, "Failed to update unit");
     await writeAuditLog(admin.id, AUDIT_ACTIONS.unitUpdated, "unit", unitId);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
+export async function commitUnitThumbnail(
+  unitId: string,
+  input: { storagePath: string },
+): Promise<MutationResult<{ previousPath: string | null }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (
+    !isUuid(unitId) ||
+    !input ||
+    typeof input.storagePath !== "string" ||
+    !/^[A-Za-z0-9/_.-]+$/.test(input.storagePath) ||
+    input.storagePath.includes("..")
+  ) {
+    return { ok: false, error: "notFound" };
+  }
+  try {
+    const client = getServiceClient();
+    const { data: row, error: rowError } = await client
+      .from("units")
+      .select("thumbnail_path")
+      .eq("id", unitId)
+      .maybeSingle();
+    throwIfError(rowError, "Failed to load unit");
+    if (!row) return { ok: false, error: "notFound" };
+    const previousPath =
+      (row as { thumbnail_path: string | null }).thumbnail_path ?? null;
+    const { error } = await client
+      .from("units")
+      .update({
+        thumbnail_path: input.storagePath,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", unitId);
+    throwIfError(error, "Failed to store unit thumbnail");
+    await writeAuditLog(admin.id, AUDIT_ACTIONS.unitUpdated, "unit", unitId, {
+      thumbnailUpdated: true,
+    });
+    return { ok: true, previousPath };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
+export async function removeUnitThumbnail(unitId: string): Promise<MutationResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuid(unitId)) return { ok: false, error: "notFound" };
+
+  try {
+    const client = getServiceClient();
+    const { data: row, error: rowError } = await client
+      .from("units")
+      .select("thumbnail_path")
+      .eq("id", unitId)
+      .maybeSingle();
+    throwIfError(rowError, "Failed to load unit");
+    if (!row) return { ok: false, error: "notFound" };
+    const previousPath =
+      (row as { thumbnail_path: string | null }).thumbnail_path ?? null;
+    if (previousPath) {
+      if (!isSupabaseAdminConfigured()) {
+        return { ok: false, error: "storageError" };
+      }
+      const removed = await deleteStorageObjects([previousPath]);
+      if (!removed.ok) {
+        return { ok: false, error: "storageError" };
+      }
+    }
+    const { error } = await client
+      .from("units")
+      .update({
+        thumbnail_path: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", unitId);
+    throwIfError(error, "Failed to remove unit thumbnail");
+    await writeAuditLog(admin.id, AUDIT_ACTIONS.unitUpdated, "unit", unitId, {
+      thumbnailRemoved: true,
+    });
     return { ok: true };
   } catch {
     return { ok: false, error: "unexpected" };

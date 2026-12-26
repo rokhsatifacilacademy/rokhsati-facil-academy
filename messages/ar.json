@@ -407,6 +407,9 @@
       "stateBegin": "ابدأ",
       "stateResume": "متابعة",
       "vocabRow": "درس الكلمات",
+      "noUnit": "بدون وحدة (عام)",
+      "lessonSingular": "درس",
+      "lessonPlural": "دروس",
       "emptyCourses": "لا توجد دورات منشورة بعد"
     },
     "introVideo": {
@@ -2480,6 +2483,8 @@
         "publicationLabel": "النشر",
         "publishedLabel": "منشورة",
         "publishedHint": "تظهر في الدليل العام عندما تكون الدورة منشورة أيضاً.",
+        "thumbnailLabel": "صورة الوحدة",
+        "thumbnailHint": "PNG أو JPEG أو WebP (بحد أقصى 5 ميغابايت). تظهر في دليل الدورة.",
         "save": "حفظ التغييرات",
         "saved": "تم تحديث الوحدة.",
         "created": "تم إنشاء الوحدة."
