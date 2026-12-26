@@ -365,6 +365,9 @@
       "progressSaved": "يتم حفظ التقدم تلقائياً.",
       "signInToTrack": "سجّل الدخول كطالب لحفظ تقدمك.",
       "completedNotice": "لقد أكملت هذا الدرس!",
+      "playLabel": "تشغيل الفيديو: {title}",
+      "fullscreen": "شاشة كاملة",
+      "markComplete": "تحديد كمكتمل",
       "videoRetry": "إعادة المحاولة"
     },
     "learnBand": {

@@ -34,10 +34,10 @@ export function formatDuration(seconds: number | null | undefined): string {
   return hours > 0 ? `${hours}:${two(minutes)}:${two(secs)}` : `${minutes}:${two(secs)}`;
 }
 
-/** Whole minutes rounded up for coarse labels such as "12 min". */
+/** Whole minutes rounded (nearest) for coarse labels such as "12 min". */
 export function durationInMinutes(seconds: number | null | undefined): number | null {
   if (seconds === null || seconds === undefined || seconds <= 0) return null;
-  return Math.max(1, Math.ceil(seconds / 60));
+  return Math.max(1, Math.round(seconds / 60));
 }
 
 /** Human-readable file size (binary units, Latin digits). */

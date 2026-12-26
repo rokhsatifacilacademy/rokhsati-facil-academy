@@ -41,11 +41,8 @@ export default async function StudentDashboard({
 }) {
   const user = await requireStudentAccess(locale, nextPath);
   const t = await getTranslations("Student");
-  const [data, academy] = await Promise.all([
-    getStudentDashboard(locale),
-    getStudentLearningDashboard(locale),
-  ]);
-  const { library, tests, continueLesson } = data;
+  const academy = await getStudentLearningDashboard(locale);
+  const { library, tests, continueLesson } = await getStudentDashboard(locale);
   const mockTest = tests.tests.find((test) => test.kind === "MOCK_EXAM") ?? tests.tests[0];
   const practiceTest = tests.tests.find((test) => test.kind === "PRACTICE") ?? tests.tests[0];
 

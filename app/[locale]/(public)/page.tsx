@@ -34,7 +34,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     getPublishedAudioReviews(),
   ]);
 
-  const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl();
+  const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl(locale);
   const freeLesson = catalog.freeLesson;
   const freeLessonCtaHref = "/courses";
 
@@ -148,7 +148,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <div className="flex flex-col md:flex-row flex-wrap items-center justify-center gap-3 md:gap-4 w-full">
             <Link
               href={freeLessonCtaHref}
-              className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#FFC400] text-[#0A2540] hover:bg-[#FFC400]/90 transition-colors"
+              className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#FFC400] text-[#0A2540] hover:bg-[#FFC400]/90 transition-colors"
             >
               <PlayCircle className="size-5 shrink-0" aria-hidden="true" />
               <span>{t("hero.freeTrialCta")}</span>
@@ -158,7 +158,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 href={whatsappEnrollmentUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#25D366] text-white hover:bg-[#22c35e] transition-colors"
+                className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#25D366] text-white hover:bg-[#22c35e] transition-colors"
               >
                 <WhatsAppIcon />
                 <span>{t("hero.whatsappCta")}</span>

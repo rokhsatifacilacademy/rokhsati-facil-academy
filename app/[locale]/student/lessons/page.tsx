@@ -131,12 +131,13 @@ export default async function StudentLessonsPage({
                         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                           <div className="flex min-w-0 flex-1 items-start gap-3">
                             {lesson.thumbnailUrl ? (
-                              <div className="relative hidden sm:block h-16 w-28 shrink-0 overflow-hidden rounded-lg border border-border bg-black">
+                              <div className="relative hidden sm:block w-full shrink-0 overflow-hidden aspect-video rounded-lg border border-border bg-black">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={lesson.thumbnailUrl}
                                   alt={lesson.title}
-                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
                                 />
                               </div>
                             ) : (

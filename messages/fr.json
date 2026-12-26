@@ -198,7 +198,7 @@
       "eyebrow": "Commencez maintenant",
       "title": "Prêt à commencer votre chemin vers la réussite ?",
       "description": "Commencez à apprendre dès aujourd'hui, comprenez les règles de conduite étape par étape et préparez l'examen théorique en toute confiance.",
-      "cta": "Essayez la première leçon gratuitement"
+      "cta": "Écrivez-nous sur WhatsApp"
     },
     "methodology": {
       "eyebrow": "Méthodologie",
@@ -365,6 +365,9 @@
       "progressSaved": "Progression enregistrée automatiquement.",
       "signInToTrack": "Connectez-vous en tant qu'étudiant pour enregistrer votre progression.",
       "completedNotice": "Vous avez terminé cette leçon !",
+      "playLabel": "Lire la vidéo : {title}",
+      "fullscreen": "Plein écran",
+      "markComplete": "Marquer comme terminée",
       "videoRetry": "Réessayer"
     },
     "learnBand": {

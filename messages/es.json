@@ -198,7 +198,7 @@
       "eyebrow": "Empieza ahora",
       "title": "¿Listo para empezar tu camino hacia el éxito?",
       "description": "Empieza hoy a aprender, comprende las normas de circulación paso a paso y prepárate con confianza para el examen teórico.",
-      "cta": "Prueba la primera lección gratis"
+      "cta": "Escríbenos por WhatsApp"
     },
     "methodology": {
       "eyebrow": "Metodología",
@@ -365,6 +365,9 @@
       "progressSaved": "Progreso guardado automáticamente.",
       "signInToTrack": "Inicia sesión como estudiante para guardar tu progreso.",
       "completedNotice": "¡Has completado esta lección!",
+      "playLabel": "Reproducir vídeo: {title}",
+      "fullscreen": "Pantalla completa",
+      "markComplete": "Marcar como completada",
       "videoRetry": "Reintentar"
     },
     "learnBand": {
@@ -427,8 +430,8 @@
     "eyebrow": "Cuenta de estudiante",
     "title": "Iniciar sesión",
     "description": "Accede a tu cuenta y continúa tu preparación para el permiso de conducir.",
-    "identifierLabel": "nome de usuário",
-    "identifierPlaceholder": "Introduce tu nome de usuário",
+    "identifierLabel": "nombre de usuario",
+    "identifierPlaceholder": "Introduce tu correo electrónico o nombre de usuario",
     "passwordLabel": "Contraseña",
     "passwordPlaceholder": "Introduce tu contraseña",
     "showPassword": "Mostrar contraseña",
@@ -996,7 +999,7 @@
       "statSuspended": "Suspendidos",
       "statSuspendedHint": "Sus sesiones abiertas se revocan al suspenderlos.",
       "searchLabel": "Buscar estudiantes",
-      "searchPlaceholder": "Nombre, nome de usuário",
+      "searchPlaceholder": "Nombre, correo o usuario",
       "statusFilterLabel": "Filtrar por estado",
       "allStatuses": "Todos los estados",
       "applyFilters": "Buscar",

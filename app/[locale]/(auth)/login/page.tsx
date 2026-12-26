@@ -48,8 +48,8 @@ export default async function LoginPage({
     redirect(nextPath ?? `/${locale}/dashboard`);
   }
 
-  const whatsApp = getAcademyWhatsAppConfig();
-  const supportUrl = buildAcademyWhatsAppUrl();
+  const whatsApp = getAcademyWhatsAppConfig(locale);
+  const supportUrl = buildAcademyWhatsAppUrl(locale);
 
   return (
     <LoginForm

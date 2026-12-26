@@ -1,5 +1,5 @@
 import { io } from "next/cache";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { WhatsAppIcon } from "@/components/shared/whatsapp-icon";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,11 +7,12 @@ import { buildAcademyWhatsAppUrl } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 async function PublicFooter() {
+  const locale = await getLocale();
   const [t, finalCtaT] = await Promise.all([
     getTranslations("Public.footer"),
     getTranslations("Public.finalCta"),
   ]);
-  const whatsappUrl = buildAcademyWhatsAppUrl();
+  const whatsappUrl = buildAcademyWhatsAppUrl(locale);
 
   // The copyright year is request-time data, so read it after marking the render dynamic.
   await io();

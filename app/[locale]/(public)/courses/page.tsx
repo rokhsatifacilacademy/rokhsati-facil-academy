@@ -8,6 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { getPublishedCatalog, type CatalogCourse, type CatalogLesson } from "@/lib/data/academy";
+import { buildLoginPath } from "@/lib/auth/redirects";
+import { getCurrentUser } from "@/lib/auth/session";
 import { durationInMinutes, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +37,12 @@ type PublicCourseCard = CatalogCourse & {
 export default async function CoursesPage() {
   const t = await getTranslations("Public.courses");
   const catalog = await getPublishedCatalog();
+  const user = await getCurrentUser();
+  const viewer: "guest" | "student" | "admin" = !user
+    ? "guest"
+    : user.role === "ADMIN"
+      ? "admin"
+      : "student";
 
   return (
     <div className="bg-background py-12 sm:py-16">
@@ -111,7 +119,12 @@ export default async function CoursesPage() {
                     ) : (
                       <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                         {course.lessons.map((lesson, index) => (
-                          <CourseLessonCard key={lesson.id} lesson={lesson} position={index + 1} />
+                          <CourseLessonCard
+                            key={lesson.id}
+                            lesson={lesson}
+                            position={index + 1}
+                            viewer={viewer}
+                          />
                         ))}
                       </ul>
                     )}
@@ -119,7 +132,7 @@ export default async function CoursesPage() {
                 );
               })}
             </div>
-            <p className="text-small text-muted-foreground">{t("guestHint")}</p>
+            <Link href={buildLoginPath(locale, `/${locale}/courses`)}>{t("login")}</Link>
           </>
         )}
       </div>
@@ -127,12 +140,25 @@ export default async function CoursesPage() {
   );
 }
 
-async function CourseLessonCard({ lesson, position }: { lesson: CatalogLesson; position: number }) {
+async function CourseLessonCard({
+  lesson,
+  position,
+  viewer,
+}: {
+  lesson: CatalogLesson;
+  position: number;
+  viewer: "guest" | "student" | "admin";
+}) {
   const t = await getTranslations("Public.courses");
   const minutes = durationInMinutes(lesson.durationSeconds);
   const durationLabel = minutes
     ? t("durationMinutes", { minutes })
     : formatDuration(lesson.durationSeconds);
+
+  // Signed-in students and admins can play every published lesson, so the
+  // badge always shows "unlocked". Guests see the free/locked badge based on
+  // `lesson.isFree`.
+  const isUnlocked = viewer !== "guest" || lesson.isFree;
 
   return (
     <li>
@@ -155,20 +181,20 @@ async function CourseLessonCard({ lesson, position }: { lesson: CatalogLesson; p
             </div>
           )}
           <span className="absolute start-3 top-3">
-            <Badge variant={lesson.isFree ? "success" : "secondary"}>
-              {lesson.isFree ? (
+            <Badge variant={isUnlocked ? "success" : "secondary"}>
+              {isUnlocked ? (
                 <Unlock className="size-3.5" aria-hidden="true" />
               ) : (
                 <Lock className="size-3.5" aria-hidden="true" />
               )}
-              {lesson.isFree ? t("freeLabel") : t("lockedLabel")}
+              {isUnlocked ? t("freeLabel") : t("lockedLabel")}
             </Badge>
           </span>
         </div>
 
         <div className="flex flex-1 flex-col p-5">
           <p className="text-caption text-muted-foreground">
-            {t("lessonNumber", { number: lesson.lessonOrder || position })}
+            {t("lessonNumber", { number: (lesson.lessonOrder ?? position) + 1 })}
             {durationLabel ? (
               <>
                 {" · "}

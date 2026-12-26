@@ -65,7 +65,7 @@ function MobileNav({
           <Menu className="size-5" aria-hidden="true" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="start" className="p-5">
+      <SheetContent side="start" className="bg-background p-5">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}

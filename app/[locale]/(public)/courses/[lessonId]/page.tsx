@@ -56,6 +56,7 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
   const viewer: ViewerRole = !user ? "guest" : user.role === "ADMIN" ? "admin" : "student";
 
   const canPlay = viewer === "admin" || viewer === "student" || lesson.isFree;
+  const isUnlocked = viewer !== "guest" || lesson.isFree;
   const [progress, authRecord] = await Promise.all([
     viewer === "student" ? getStudentLessonProgress(lesson.id) : Promise.resolve(null),
     canPlay ? getLessonAuthorizationRecord(lesson.id) : Promise.resolve(null),
@@ -144,13 +145,13 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
               </p>
               <h1 className="mt-2 text-h2 font-semibold text-foreground">{lesson.title}</h1>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Badge variant={lesson.isFree ? "success" : "secondary"}>
-                  {lesson.isFree ? (
+                <Badge variant={isUnlocked ? "success" : "secondary"}>
+                  {isUnlocked ? (
                     <Unlock className="size-3.5" aria-hidden="true" />
                   ) : (
                     <Lock className="size-3.5" aria-hidden="true" />
                   )}
-                  {lesson.isFree ? t("freeLabel") : t("lockedLabel")}
+                  {isUnlocked ? t("freeLabel") : t("lockedLabel")}
                 </Badge>
                 {durationLabel ? (
                   <Badge variant="outline">

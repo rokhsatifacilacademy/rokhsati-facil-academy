@@ -711,7 +711,7 @@ function LessonTile({
         "flex cursor-pointer flex-col overflow-hidden rounded-xl border border-brand-border-hairline bg-brand-surface-white transition-colors hover:border-brand-navy-deep/30",
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

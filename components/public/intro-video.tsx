@@ -4,6 +4,7 @@ import { Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { notifyMediaPlay, onOtherMediaPlay } from "@/lib/media-coordinator";
 import { cn } from "@/lib/utils";
 
 type IntroVideoProps = {
@@ -25,7 +26,7 @@ export function IntroVideo({
   src,
   poster,
   ariaLabel,
-  durationLabel = "1:42",
+  durationLabel = "",
 }: IntroVideoProps) {
   const t = useTranslations("Public.introVideo");
   const commonT = useTranslations("Common");
@@ -34,10 +35,19 @@ export function IntroVideo({
   const [error, setError] = useState(false);
   const [durationText, setDurationText] = useState(durationLabel);
 
-  // Pause video and release the media source when the user navigates away so
-  // audio does not keep playing on another screen.
+  // Pause video when another media source starts or when navigating away so
+  // audio sources never overlap or keep playing on another screen.
   useEffect(() => {
+    const unsubscribe = onOtherMediaPlay("hero-intro-video", () => {
+      const video = videoRef.current;
+      if (video) {
+        video.pause();
+        setPlaying(false);
+      }
+    });
+
     return () => {
+      unsubscribe();
       const video = videoRef.current;
       if (video) {
         video.pause();
@@ -55,6 +65,7 @@ export function IntroVideo({
       setPlaying(false);
       return;
     }
+    notifyMediaPlay("hero-intro-video");
     video
       .play()
       .then(() => setPlaying(true))
@@ -72,10 +83,13 @@ export function IntroVideo({
         poster={poster}
         playsInline
         preload="metadata"
-        controls={playing}
+        controls
         aria-label={ariaLabel}
         className="size-full object-cover object-top"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          notifyMediaPlay("hero-intro-video");
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onLoadedMetadata={(e) => {
           const dur = e.currentTarget.duration;

@@ -170,9 +170,12 @@ function LessonWatchPlayer({
     return (
       <GoogleDrivePlayer
         key={googleDriveEmbedUrl}
+        lessonId={lessonId}
+        viewer={viewer}
         googleDriveEmbedUrl={googleDriveEmbedUrl}
         posterUrl={posterUrl}
         title={title}
+        initialProgress={initialProgress}
       />
     );
   }
@@ -265,22 +268,72 @@ function LessonWatchPlayer({
 }
 
 type GoogleDrivePlayerProps = {
+  lessonId: string;
+  viewer: ViewerRole;
   googleDriveEmbedUrl: string;
   posterUrl: string | null;
   title: string;
+  initialProgress: ProgressSnapshot | null;
 };
 
 function GoogleDrivePlayer({
+  lessonId,
+  viewer,
   googleDriveEmbedUrl,
   posterUrl,
   title,
+  initialProgress,
 }: GoogleDrivePlayerProps) {
+  const t = useTranslations("Public.watch");
   const pathname = usePathname();
   const isOnCourseRoute = pathname?.includes("/courses/") ?? false;
   const gdriveContainerRef = React.useRef<HTMLDivElement | null>(null);
   const gdriveIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [gdriveStarted, setGdriveStarted] = React.useState(false);
   const [isFullscreenFallback, setIsFullscreenFallback] = React.useState(false);
+
+  const canTrack = viewer === "student";
+  const completedRef = React.useRef(initialProgress?.completed ?? false);
+  const lastSavedRef = React.useRef<number>(initialProgress?.watchedSeconds ?? 0);
+  const [progress, setProgress] = React.useState<ProgressSnapshot>(
+    initialProgress ?? { watchedSeconds: 0, completed: false, progressPercent: 0 },
+  );
+  const savingRef = React.useRef(false);
+
+  const saveProgress = React.useCallback(
+    async (watchedSeconds: number, completed: boolean) => {
+      if (!canTrack || savingRef.current) return;
+      const seconds = Math.max(0, Math.floor(watchedSeconds));
+      savingRef.current = true;
+      lastSavedRef.current = seconds;
+      try {
+        const response = await fetch(`/api/lessons/${encodeURIComponent(lessonId)}/progress`, {
+          method: "POST",
+          credentials: "same-origin",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            watchedSeconds: seconds,
+            completed: completed || completedRef.current,
+          }),
+        });
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          ok?: boolean;
+          progress?: ProgressSnapshot;
+        };
+        if (payload.ok && payload.progress) {
+          completedRef.current = payload.progress.completed;
+          setProgress(payload.progress);
+        }
+      } catch {
+        // Progress sync is best-effort; playback continues uninterrupted.
+      } finally {
+        savingRef.current = false;
+      }
+    },
+    [canTrack, lessonId],
+  );
 
   // Blank the iframe src synchronously before DOM detachment (useLayoutEffect)
   // when navigating away from /courses/, unmounting, or on browser back/hide.
@@ -326,6 +379,21 @@ function GoogleDrivePlayer({
     };
   }, [googleDriveEmbedUrl, isOnCourseRoute]);
 
+  const handleGdriveStarted = async () => {
+    notifyMediaPlay(`gdrive-${googleDriveEmbedUrl}`);
+    setGdriveStarted(true);
+    // Record initial progress when playback begins (mirrors the native video branch).
+    if (canTrack) {
+      void saveProgress(0, completedRef.current);
+    }
+  };
+
+  const handleMarkComplete = async () => {
+    if (!canTrack) return;
+    completedRef.current = true;
+    void saveProgress(progress.watchedSeconds, true);
+  };
+
   const handleGdriveFullscreen = React.useCallback(async () => {
     const el = gdriveContainerRef.current as
       | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
@@ -362,11 +430,8 @@ function GoogleDrivePlayer({
         {!gdriveStarted && posterUrl ? (
           <button
             type="button"
-            onClick={() => {
-              notifyMediaPlay(`gdrive-${googleDriveEmbedUrl}`);
-              setGdriveStarted(true);
-            }}
-            aria-label={`Lire la vidéo : ${title}`}
+            onClick={handleGdriveStarted}
+            aria-label={t("playLabel", { title })}
             className="group absolute inset-0 z-20 flex items-center justify-center bg-black/20 cursor-pointer"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -393,8 +458,8 @@ function GoogleDrivePlayer({
               style={{ width: "100%", height: "100%" }}
               className="absolute inset-0 h-full w-full border-0"
             />
-            {/* Block top-right Google Drive pop-out icon */}
-            <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-14 z-10" />
+            {/* Small blocker for the top-right Google Drive pop-out icon; kept small so it never covers the visible video frame. */}
+            <div aria-hidden="true" className="absolute top-0 right-0 w-8 h-6 z-10" />
           </>
         ) : null}
 
@@ -410,17 +475,35 @@ function GoogleDrivePlayer({
         ) : null}
       </div>
 
-      <div className="flex justify-end w-full">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void handleGdriveFullscreen()}
-          className="w-full rounded-xl justify-center gap-2"
-        >
-          <Maximize2 className="size-4" aria-hidden="true" />
-          <span>Plein écran</span>
-        </Button>
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-end w-full">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleGdriveFullscreen()}
+            className="w-full rounded-xl justify-center gap-2"
+          >
+            <Maximize2 className="size-4" aria-hidden="true" />
+            <span>{t("fullscreen")}</span>
+          </Button>
+        </div>
+        {canTrack && gdriveStarted ? (
+          <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground">
+            <span>{progress.completed ? t("completedNotice") : t("progressSaved")}</span>
+            <Button
+              type="button"
+              variant={completedRef.current ? "success" : "outline"}
+              size="sm"
+              onClick={handleMarkComplete}
+              disabled={completedRef.current}
+            >
+              {completedRef.current
+                ? t("completedNotice")
+                : t("markComplete")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
