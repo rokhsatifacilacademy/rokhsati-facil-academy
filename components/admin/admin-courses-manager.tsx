@@ -159,10 +159,12 @@ function CourseForm({
   course,
   onDone,
   onError,
+  thumbnailMaxBytes,
 }: {
   course: AdminCourse | null;
   onDone: (createdId?: string) => void;
   onError: (code: string) => void;
+  thumbnailMaxBytes: number;
 }) {
   const t = useTranslations("Admin");
   const router = useRouter();
@@ -172,6 +174,14 @@ function CourseForm({
   const [language, setLanguage] = React.useState<CourseLanguage>(course?.language ?? "ar");
   const [sortOrder, setSortOrder] = React.useState(String(course?.sortOrder ?? 0));
   const [isPublished, setIsPublished] = React.useState(course?.isPublished ?? false);
+  const [permitType, setPermitType] = React.useState<string>(
+    (course as { permitType?: string } | null)?.permitType ?? "B",
+  );
+  const [thumbnailFile, setThumbnailFile] = React.useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = React.useState<string | null>(null);
+  const [thumbnailUploading, setThumbnailUploading] = React.useState(false);
+
+  const PERMIT_TYPES: readonly string[] = ["B", "A", "C", "D", "C+E"];
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -208,6 +218,29 @@ function CourseForm({
       }
       toast.success(course ? t("courses.saved") : t("courses.created"));
       const createdId = !course && "id" in result ? (result as { id?: string }).id : undefined;
+
+      // Upload course thumbnail right after creation so it shows on the public catalog.
+      if (createdId && thumbnailFile) {
+        setThumbnailUploading(true);
+        try {
+          const form = new FormData();
+          form.append("file", thumbnailFile, thumbnailFile.name);
+          const response = await fetch(
+            `/api/admin/courses/${encodeURIComponent(createdId)}/thumbnail`,
+            { method: "POST", body: form },
+          );
+          if (response.ok) {
+            toast.success(t("coursesManager.thumbnail.uploaded" as never));
+          } else {
+            toast.error(t("coursesManager.thumbnail.errors.uploadFailed" as never));
+          }
+        } catch {
+          toast.error(t("errors.unexpected"));
+        } finally {
+          setThumbnailUploading(false);
+        }
+      }
+
       onDone(createdId);
       router.refresh();
     } catch (error) {
@@ -216,6 +249,32 @@ function CourseForm({
     } finally {
       setPending(false);
     }
+  };
+
+  const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const lowerName = file.name.toLowerCase();
+    const ext = lowerName.includes(".") ? lowerName.slice(lowerName.lastIndexOf(".") + 1) : "";
+    const allowedExt = ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "webp";
+    const maxLabel = formatBytes(thumbnailMaxBytes);
+    if (!allowedExt) {
+      toast.error(t("coursesManager.thumbnail.errors.unsupportedType" as never));
+      return;
+    }
+    if (file.size <= 0) {
+      toast.error(t("coursesManager.thumbnail.errors.empty" as never));
+      return;
+    }
+    if (file.size > thumbnailMaxBytes) {
+      toast.error(
+        t("coursesManager.thumbnail.errors.tooLarge" as never, { maxSize: maxLabel } as never),
+      );
+      return;
+    }
+    setThumbnailFile(file);
+    setThumbnailPreview(URL.createObjectURL(file));
+    event.target.value = "";
   };
 
   return (
@@ -246,7 +305,7 @@ function CourseForm({
           disabled={pending}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-3">
         <div className="flex flex-col gap-2">
           <Label htmlFor="course-language">{t("courses.languageLabel")}</Label>
           <select
@@ -281,7 +340,102 @@ function CourseForm({
           />
           <p className="text-caption text-muted-foreground">{t("courses.sortOrderHint")}</p>
         </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="course-permit-type">{t("courses.permitTypeLabel")}</Label>
+          <select
+            id="course-permit-type"
+            name="permitType"
+            value={permitType}
+            onChange={(event) => setPermitType(event.target.value)}
+            disabled={pending}
+            className="h-11 w-full rounded-md border border-input bg-surface px-3 text-body text-foreground transition-colors focus-visible:outline-none"
+          >
+            {PERMIT_TYPES.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+          <p className="text-caption text-muted-foreground">{t("courses.permitHint")}</p>
+        </div>
       </div>
+
+      {/* Course thumbnail upload (shown for new courses; replaces CourseThumbnailPanel after creation) */}
+      <fieldset disabled={pending} className="flex flex-col gap-3 rounded-lg border p-4">
+        <legend className="mb-1 text-small font-semibold text-foreground">
+          {t("courses.thumbnailLabel")}
+        </legend>
+        <p className="text-caption text-muted-foreground">{t("courses.thumbnailHint")}</p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background"
+          >
+            {thumbnailPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={thumbnailPreview}
+                alt=""
+                className="size-full object-cover"
+              />
+            ) : (
+              <ImageIcon className="size-6 text-muted-foreground" />
+            )}
+          </span>
+          <div className="flex flex-col gap-2 min-w-0">
+            <input
+              id="course-thumbnail"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              className="sr-only"
+              tabIndex={-1}
+              disabled={pending || thumbnailUploading}
+              onChange={handleThumbnailChange}
+            />
+            <label
+              htmlFor="course-thumbnail"
+              className={cn(
+                "flex flex-1 items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm font-medium transition-colors",
+                thumbnailFile
+                  ? "border-brand-yellow-gold bg-brand-yellow-gold/5 text-brand-navy-deep"
+                  : "border-border text-muted-foreground hover:border-brand-navy-deep hover:bg-background",
+              )}
+            >
+              {thumbnailUploading ? (
+                <>
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                  <span>{t("coursesManager.thumbnail.uploading")}</span>
+                </>
+              ) : thumbnailFile ? (
+                <>
+                  <ImageIcon className="size-4" aria-hidden="true" />
+                  <span>
+                    {thumbnailFile.name} ({formatBytes(thumbnailFile.size)})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Upload className="size-4" aria-hidden="true" />
+                  <span>{t("coursesManager.thumbnail.upload")}</span>
+                </>
+              )}
+            </label>
+            {thumbnailFile && !thumbnailUploading ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setThumbnailFile(null);
+                  setThumbnailPreview(null);
+                }}
+                className="text-caption text-destructive underline-offset-4 hover:underline"
+                disabled={pending}
+              >
+                {t("coursesManager.thumbnail.remove")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </fieldset>
       <fieldset disabled={pending} className="flex flex-col gap-3">
         <legend className="mb-1 text-small font-semibold text-foreground">
           {t("courses.publishedLabel")} / {t("courses.draftLabel")}
@@ -1504,6 +1658,7 @@ function AdminCoursesManager({
             <CourseForm
               key={courseDialog.course?.id ?? "new-course"}
               course={courseDialog.course}
+              thumbnailMaxBytes={thumbnailMaxBytes}
               onDone={(createdId) => {
                 const previous = courseDialog.course;
                 setCourseDialog({ open: false, course: null });

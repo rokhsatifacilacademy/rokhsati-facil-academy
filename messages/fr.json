@@ -1418,6 +1418,10 @@
         "fr": "Français",
         "mixed": "Mixte"
       },
+      "permitTypeLabel": "Type de permis",
+      "permitHint": "Catégorie du permis de conduire (A, B, C…)",
+      "thumbnailLabel": "Image du cours",
+      "thumbnailHint": "PNG, JPEG ou WebP (max. 5 Mo). Affichée dans le catalogue public.",
       "sortOrderLabel": "Ordre",
       "sortOrderHint": "Numéro d'ordre dans le catalogue (0 en premier).",
       "publishedLabel": "Publié",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { BookOpen, Clock3, Lock, PlayCircle, Unlock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { getPublishedCatalog, type CatalogLesson } from "@/lib/data/academy";
+import { getPublishedCatalog, type CatalogCourse, type CatalogLesson } from "@/lib/data/academy";
 import { durationInMinutes, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("metaDescription"),
   };
 }
+
+/* Course card data shape returned by the public catalog.
+   thumbnailUrl / hasThumbnail / permitType are populated by the backend once the
+   courses table carries permit_type and the catalog projection includes the course
+   thumbnail. Until then they read as undefined and the UI gracefully falls back. */
+type PublicCourseCard = CatalogCourse & {
+  thumbnailUrl?: string | null;
+  hasThumbnail?: boolean;
+  permitType?: string;
+};
 
 export default async function CoursesPage() {
   const t = await getTranslations("Public.courses");
@@ -48,44 +59,65 @@ export default async function CoursesPage() {
         ) : (
           <>
             <div className="flex flex-col gap-12">
-              {catalog.courses.map((course) => (
-                <section key={course.id} aria-labelledby={`course-${course.id}`}>
-                  <div className="flex flex-col items-center text-center gap-3 border-b border-border pb-5">
-                    <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
-                      <h2
-                        id={`course-${course.id}`}
-                        className="text-h2 font-semibold text-foreground text-center"
-                      >
-                        {course.title}
-                      </h2>
-                      {course.description ? (
-                        <p className="mt-2 text-body text-muted-foreground text-center max-w-2xl mx-auto">{course.description}</p>
+              {catalog.courses.map((course) => {
+                const card = course as PublicCourseCard;
+                return (
+                  <section key={course.id} aria-labelledby={`course-${course.id}`}>
+                    <div className="flex flex-col items-center text-center gap-3 border-b border-border pb-5">
+                      {card.hasThumbnail && card.thumbnailUrl ? (
+                        <div className="relative w-full max-w-md mx-auto rounded-2xl overflow-hidden shadow-md ring-1 ring-slate-900/5">
+                          <Image
+                            src={card.thumbnailUrl}
+                            alt={card.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 300px"
+                            className="object-cover"
+                            priority
+                            unoptimized
+                          />
+                        </div>
                       ) : null}
+                      <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
+                        {card.permitType ? (
+                          <Badge variant="secondary" className="text-brand-navy-deep font-bold">
+                            {card.permitType}
+                          </Badge>
+                        ) : null}
+                        <h2
+                          id={`course-${course.id}`}
+                          className="text-h2 font-semibold text-foreground text-center"
+                        >
+                          {course.title}
+                        </h2>
+                        {course.description ? (
+                          <p className="mt-2 text-body text-muted-foreground text-center max-w-2xl mx-auto">{course.description}</p>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
+                        <Badge variant="secondary">
+                          {t("lessonsCount", { count: course.totalLessons })}
+                        </Badge>
+                        <Badge variant="success">
+                          {t("freeLessonsCount", { count: course.availableLessons })}
+                        </Badge>
+                        <Badge variant="outline">
+                          {t("lockedLessonsCount", { count: course.lockedLessons })}
+                        </Badge>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-                      <Badge variant="secondary">
-                        {t("lessonsCount", { count: course.totalLessons })}
-                      </Badge>
-                      <Badge variant="success">
-                        {t("freeLessonsCount", { count: course.availableLessons })}
-                      </Badge>
-                      <Badge variant="outline">
-                        {t("lockedLessonsCount", { count: course.lockedLessons })}
-                      </Badge>
-                    </div>
-                  </div>
 
-                  {course.lessons.length === 0 ? (
-                    <p className="mt-5 text-small text-muted-foreground">{t("emptyLessons")}</p>
-                  ) : (
-                    <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                      {course.lessons.map((lesson, index) => (
-                        <CourseLessonCard key={lesson.id} lesson={lesson} position={index + 1} />
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              ))}
+                    {course.lessons.length === 0 ? (
+                      <p className="mt-5 text-small text-muted-foreground">{t("emptyLessons")}</p>
+                    ) : (
+                      <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        {course.lessons.map((lesson, index) => (
+                          <CourseLessonCard key={lesson.id} lesson={lesson} position={index + 1} />
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                );
+              })}
             </div>
             <p className="text-small text-muted-foreground">{t("guestHint")}</p>
           </>

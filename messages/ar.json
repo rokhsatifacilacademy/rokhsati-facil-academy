@@ -1416,6 +1416,10 @@
         "fr": "الفرنسية",
         "mixed": "مختلط"
       },
+      "permitTypeLabel": "نوع التصريح",
+      "permitHint": "فئة رخصة القيادة (أ، ب، ج…)",
+      "thumbnailLabel": "صورة الدورة",
+      "thumbnailHint": "PNG أو JPEG أو WebP (بحد أقصى 5 ميغابايت). تظهر في الدليل العام.",
       "sortOrderLabel": "الترتيب",
       "sortOrderHint": "رقم الترتيب في الدليل (0 أولاً).",
       "publishedLabel": "منشور",

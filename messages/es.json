@@ -1418,6 +1418,10 @@
         "fr": "Francés",
         "mixed": "Mixto"
       },
+      "permitTypeLabel": "Tipo de permiso",
+      "permitHint": "Categoría del permiso de conducir (A, B, C…)",
+      "thumbnailLabel": "Imagen del curso",
+      "thumbnailHint": "PNG, JPEG o WebP (máx. 5 MB). Se muestra en el catálogo público.",
       "sortOrderLabel": "Orden",
       "sortOrderHint": "Número de orden en el catálogo (0 primero).",
       "publishedLabel": "Publicado",
