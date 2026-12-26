@@ -115,7 +115,17 @@
       "freeLessonEmptyTitle": "Todavía no hay ninguna lección gratuita publicada.",
       "freeLessonEmptyBody": "La academia está preparando las primeras lecciones. Vuelve pronto o contacta con nosotros para informarte.",
       "freeLessonVideoLabel": "Vídeo de la lección gratuita: {title}",
-      "freeLessonWatchCta": "Ver la lección completa"
+      "freeLessonWatchCta": "Ver la lección completa",
+      "reviews": {
+        "heading": "Opiniones de estudiantes",
+        "ratingSummary": "4.9/5 • Testimonios de audio verificados",
+        "starsAriaLabel": "5 de 5 estrellas",
+        "verifiedBadge": "OPINIÓN VERIFICADA",
+        "playAriaLabel": "Escuchar la opinión de {name}",
+        "pauseAriaLabel": "Pausar la opinión de {name}",
+        "carouselAriaLabel": "Opiniones de estudiantes",
+        "tabAriaLabel": "Opinión {index} de {total}"
+      }
     },
     "explore": {
       "eyebrow": "Contenido educativo",
@@ -402,6 +412,7 @@
     "introVideo": {
       "headline": "Conoce la academia Rokhsati Fácil",
       "label": "Vídeo de presentación",
+      "overlayTitle": "Vídeo de presentación - Rokhsati Fácil Academy",
       "unavailable": "El vídeo de presentación no está disponible actualmente."
     }
   },

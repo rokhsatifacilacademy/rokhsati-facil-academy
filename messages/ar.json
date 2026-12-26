@@ -115,7 +115,17 @@
       "freeLessonEmptyTitle": "لا يوجد درس مجاني منشور حالياً.",
       "freeLessonEmptyBody": "تعمل الأكاديمية على إعداد الدروس الأولى. عُد قريباً أو تواصل معنا للاستفسار.",
       "freeLessonVideoLabel": "فيديو الدرس المجاني: {title}",
-      "freeLessonWatchCta": "شاهد الدرس كاملاً"
+      "freeLessonWatchCta": "شاهد الدرس كاملاً",
+      "reviews": {
+        "heading": "آراء الطلاب",
+        "ratingSummary": "4.9/5 • شهادات صوتية موثقة",
+        "starsAriaLabel": "5 من 5 نجوم",
+        "verifiedBadge": "رأي موثق",
+        "playAriaLabel": "الاستماع إلى رأي {name}",
+        "pauseAriaLabel": "إيقاف رأي {name} مؤقتاً",
+        "carouselAriaLabel": "آراء الطلاب",
+        "tabAriaLabel": "رأي {index} من {total}"
+      }
     },
     "explore": {
       "eyebrow": "المحتوى التعليمي",
@@ -188,7 +198,7 @@
       "eyebrow": "ابدأ الآن",
       "title": "مستعد تبدا طريقك نحو النجاح؟",
       "description": "بدا التعلم اليوم، وفهم قواعد السياقة خطوة بخطوة واستعد لامتحان السياقة النظري بثقة.",
-      "cta": "جرب الدرس الأول مجانا"
+      "cta": "أتواصل مع الأكاديمية"
     },
     "methodology": {
       "eyebrow": "المنهجية",
@@ -402,6 +412,7 @@
     "introVideo": {
       "headline": "تعرف على أكاديمية رخصتي فاسيل",
       "label": "الفيديو التعريفي",
+      "overlayTitle": "الفيديو التعريفي - Rokhsati Fácil Academy",
       "unavailable": "الفيديو التعريفي غير متاح حالياً."
     }
   },

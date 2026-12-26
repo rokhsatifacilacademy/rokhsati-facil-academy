@@ -217,7 +217,7 @@ function LoginForm({
           size="lg"
           disabled={isPending}
           aria-busy={isPending}
-          className="w-full"
+          className="w-full text-white"
         >
           {isPending ? (
             <LoaderCircle className="animate-spin" aria-hidden="true" />

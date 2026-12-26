@@ -36,13 +36,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   const whatsappEnrollmentUrl = buildAcademyWhatsAppUrl();
   const freeLesson = catalog.freeLesson;
-  const freeLessonCtaHref = user
-    ? user.role === "ADMIN"
-      ? "/admin/lessons"
-      : "/dashboard"
-    : freeLesson
-      ? `/courses/${freeLesson.id}`
-      : "/courses";
+  const freeLessonCtaHref = "/courses";
 
   const courseProgress = new Map<string, { completed: number; total: number }>();
   const lessonProgress = new Map<string, LessonProgressSnapshot>();
@@ -134,7 +128,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           {/* 1. Top — "Avis des étudiants" (Glassmorphic Audio Review Cards) */}
           <HeroAudioReviews reviews={audioReviews} />
 
-          {/* 2. Middle-Top — Presentation Video Player */}
+          {/* 2. Middle-Top — Disclaimer Text */}
+          <p className="bg-[#0A2540]/55 backdrop-blur-sm border border-white/15 px-4 py-1.5 md:px-5 md:py-2 rounded-full text-[11px] leading-snug md:text-sm text-white/95 font-medium text-center max-w-xs md:max-w-none mx-auto">
+            {t("hero.note")}
+          </p>
+
+          {/* 3. Middle-Bottom — Presentation Video Player */}
           <IntroVideo
             src={
               freeLesson
@@ -145,11 +144,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             ariaLabel={t("introVideo.headline")}
           />
 
-          {/* 3. Middle-Bottom — Disclaimer Text */}
-          <p className="bg-[#0A2540]/55 backdrop-blur-sm border border-white/15 px-4 py-1.5 md:px-5 md:py-2 rounded-full text-[11px] leading-snug md:text-sm text-white/95 font-medium text-center max-w-xs md:max-w-none mx-auto">
-            Contenu de pratique académique. Ce ne sont pas des questions officielles de la DGT.
-          </p>
-
           {/* 4. Bottom — Two CTA Buttons Side by Side */}
           <div className="flex flex-col md:flex-row flex-wrap items-center justify-center gap-3 md:gap-4 w-full">
             <Link
@@ -157,7 +151,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#FFC400] text-[#0A2540] hover:bg-[#FFC400]/90 transition-colors"
             >
               <PlayCircle className="size-5 shrink-0" aria-hidden="true" />
-              <span>Essayez une leçon gratuite</span>
+              <span>{t("hero.freeTrialCta")}</span>
             </Link>
             {whatsappEnrollmentUrl ? (
               <a
@@ -167,7 +161,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 className="w-full max-w-xs md:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold shadow-lg bg-[#25D366] text-white hover:bg-[#22c35e] transition-colors"
               >
                 <WhatsAppIcon />
-                <span>Inscription via WhatsApp</span>
+                <span>{t("hero.whatsappCta")}</span>
               </a>
             ) : null}
           </div>

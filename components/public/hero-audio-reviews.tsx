@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Pause, Play } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AudioReview } from "@/lib/data/audio-reviews";
@@ -20,6 +21,7 @@ function formatTime(seconds: number): string {
 }
 
 export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
+  const t = useTranslations("Public.hero.reviews");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progressById, setProgressById] = useState<Record<string, number>>({});
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -136,7 +138,7 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
 
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase">
             <Check className="size-3 stroke-[2.5]" aria-hidden="true" />
-            <span>AVIS VÉRIFIÉ</span>
+            <span>{t("verifiedBadge")}</span>
           </span>
         </div>
 
@@ -147,8 +149,8 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
             onClick={() => togglePlay(review)}
             aria-label={
               isPlaying
-                ? `Mettre en pause l'avis de ${review.name}`
-                : `Écouter l'avis de ${review.name}`
+                ? t("pauseAriaLabel", { name: review.name })
+                : t("playAriaLabel", { name: review.name })
             }
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0A2540] shadow-sm transition-transform hover:scale-105 active:scale-95 cursor-pointer"
           >
@@ -189,19 +191,19 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
     <div id="reviews" className="w-full flex flex-col items-center">
       {/* Heading */}
       <h1 className="font-exo text-3xl md:text-4xl font-bold text-white drop-shadow-sm text-center">
-        Avis des étudiants
+        {t("heading")}
       </h1>
 
       {/* Sub-line: 5 gold stars + rating */}
       <div className="mt-2 flex items-center justify-center gap-2 text-sm md:text-base text-white/90">
-        <div className="flex items-center gap-0.5" aria-label="5 étoiles sur 5" role="img">
+        <div className="flex items-center gap-0.5" aria-label={t("starsAriaLabel")} role="img">
           {Array.from({ length: 5 }, (_, i) => (
             <span key={i} className="text-[#FFC400] text-base leading-none" aria-hidden="true">
               ★
             </span>
           ))}
         </div>
-        <span>4.9/5 • Témoignages audio vérifiés</span>
+        <span>{t("ratingSummary")}</span>
       </div>
 
       {/* Mobile: 3D depth-layered carousel (active card in front, prev/next behind on left & right) */}
@@ -260,14 +262,14 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
 
         {/* Minimal pagination dots */}
         {total > 1 ? (
-          <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist" aria-label="Avis des étudiants">
+          <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist" aria-label={t("carouselAriaLabel")}>
             {displayedReviews.map((review, idx) => (
               <button
                 key={review.id}
                 type="button"
                 role="tab"
                 aria-selected={idx === activeIdx}
-                aria-label={`Avis ${idx + 1} sur ${total}`}
+                aria-label={t("tabAriaLabel", { index: idx + 1, total })}
                 onClick={() => selectMobileIndex(idx)}
                 className={cn(
                   "h-1.5 rounded-full transition-all duration-200 cursor-pointer",

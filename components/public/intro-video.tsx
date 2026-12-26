@@ -84,7 +84,7 @@ export function IntroVideo({
         <div className="pointer-events-none absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-[#0A2540]/90 via-[#0A2540]/60 to-transparent px-4 py-3">
           <p className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white drop-shadow-sm">
             <span aria-hidden="true">►</span>
-            <span>Vidéo de présentation - Rokhsati Fácil Academy</span>
+            <span>{t("overlayTitle")}</span>
           </p>
         </div>
       ) : null}
