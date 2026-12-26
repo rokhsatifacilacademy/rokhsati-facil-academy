@@ -1,6 +1,10 @@
 import { getActiveAdmin } from "@/lib/auth/guards";
 import { getLessonAuthorizationRecord, isSafeRecordId } from "@/lib/data/academy";
-import { extractGoogleDriveFileId, toGoogleDriveStoragePath } from "@/lib/gdrive";
+import {
+  extractGoogleDriveFileId,
+  fetchGoogleDriveVideoDurationSeconds,
+  toGoogleDriveStoragePath,
+} from "@/lib/gdrive";
 import { apiError, apiOk, isSameOriginRequest } from "@/lib/http/api";
 import { getServiceClient } from "@/lib/supabase/data";
 
@@ -38,6 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
     }
 
     const storagePath = toGoogleDriveStoragePath(fileId);
+    const durationSeconds = await fetchGoogleDriveVideoDurationSeconds(fileId);
     const supabase = getServiceClient();
     const { error } = await supabase
       .from("lessons")
@@ -47,6 +52,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
         video_mime_type: null,
         video_size_bytes: null,
         video_original_name: "Google Drive Video",
+        ...(durationSeconds !== null ? { duration_seconds: durationSeconds } : {}),
       })
       .eq("id", lessonId);
 
@@ -54,7 +60,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
       return apiError(500, "databaseError");
     }
 
-    return apiOk({ videoStoragePath: storagePath });
+    return apiOk({ videoStoragePath: storagePath, durationSeconds });
   } catch {
     return apiError(500, "serverError");
   }

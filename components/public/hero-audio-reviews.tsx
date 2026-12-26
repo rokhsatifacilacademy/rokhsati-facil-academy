@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AudioReview } from "@/lib/data/audio-reviews";
+import { notifyMediaPlay, onOtherMediaPlay } from "@/lib/media-coordinator";
 import { cn } from "@/lib/utils";
 
 const BAR_COUNT = 28;
@@ -29,7 +30,15 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
   const swipeStartX = useRef<number | null>(null);
 
   useEffect(() => {
+    const unsubscribe = onOtherMediaPlay("hero-audio-reviews", () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setPlayingId(null);
+      }
+    });
+
     return () => {
+      unsubscribe();
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = "";
@@ -72,6 +81,7 @@ export function HeroAudioReviews({ reviews }: { reviews: AudioReview[] }) {
         setPlayingId(null);
       });
 
+      notifyMediaPlay("hero-audio-reviews");
       void audio
         .play()
         .then(() => {

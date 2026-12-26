@@ -352,11 +352,18 @@ function AdminMediaUploader({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: gdriveUrl.trim() }),
       });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        durationSeconds?: number | null;
+      } | null;
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error || "Invalid Google Drive link");
       }
-      toast.success("Google Drive video linked!");
+      toast.success(
+        data?.durationSeconds
+          ? `Google Drive video linked! Duration detected: ${Math.floor(data.durationSeconds / 60)}m ${data.durationSeconds % 60}s`
+          : "Google Drive video linked!",
+      );
       setGdriveUrl("");
       router.refresh();
     } catch (err) {

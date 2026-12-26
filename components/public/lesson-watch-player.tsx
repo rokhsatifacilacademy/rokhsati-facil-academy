@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { CheckCircle2, CircleAlert, LoaderCircle, Maximize2, PlayCircle, RotateCcw, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { notifyMediaPlay, onOtherMediaPlay } from "@/lib/media-coordinator";
 import { cn } from "@/lib/utils";
 
 type ViewerRole = "guest" | "student" | "admin";
@@ -52,10 +54,23 @@ function LessonWatchPlayer({
 
   const canTrack = viewer === "student";
 
-  // Pause video and release the media source when the user navigates away so
-  // audio does not keep playing on another screen.
+  // Pause video and release the media source when the user navigates away or
+  // hides the tab so audio does not keep playing on another screen.
+  // Re-runs when the lesson changes so the previous video is stopped before
+  // the new one starts (Next.js may reuse the component instance across
+  // dynamic-route navigations).
   React.useEffect(() => {
+    const handleVisibilityChange = () => {
+      const video = videoRef.current;
+      if (document.visibilityState === "hidden" && video) {
+        video.pause();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       const video = videoRef.current;
       if (video) {
         video.pause();
@@ -63,7 +78,7 @@ function LessonWatchPlayer({
         video.load();
       }
     };
-  }, []);
+  }, [lessonId]);
 
   const saveProgress = React.useCallback(
     async (watchedSeconds: number, completed: boolean) => {
@@ -151,129 +166,21 @@ function LessonWatchPlayer({
       ? t("progressInProgress")
       : t("progressNotStarted");
 
-  const gdriveContainerRef = React.useRef<HTMLDivElement | null>(null);
-  const [isFullscreenFallback, setIsFullscreenFallback] = React.useState(false);
-  const [gdriveStarted, setGdriveStarted] = React.useState(false);
-
-  const handleGdriveFullscreen = React.useCallback(async () => {
-    const el = gdriveContainerRef.current as
-      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
-      | null;
-    if (!el) return;
-
-    try {
-      if (el.requestFullscreen) {
-        await el.requestFullscreen();
-        return;
-      }
-      if (el.webkitRequestFullscreen) {
-        await el.webkitRequestFullscreen();
-        return;
-      }
-    } catch {
-      // iOS Safari / cross-origin iframe fallback
-    }
-    setIsFullscreenFallback(true);
-  }, []);
-
   if (googleDriveEmbedUrl) {
     return (
-      <div className="flex flex-col gap-3 min-w-0 w-full">
-        <div
-          ref={gdriveContainerRef}
-          onContextMenu={(e) => e.preventDefault()}
-          className={cn(
-            "select-none bg-black",
-            isFullscreenFallback
-              ? "fixed inset-0 z-50 w-full h-[100dvh]"
-              : "relative w-full aspect-video overflow-hidden rounded-xl",
-          )}
-        >
-          {!gdriveStarted && posterUrl ? (
-            <button
-              type="button"
-              onClick={() => setGdriveStarted(true)}
-              aria-label={`Lire la vidéo : ${title}`}
-              className="group absolute inset-0 z-20 flex items-center justify-center bg-black/20 cursor-pointer"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={posterUrl}
-                alt={title}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-              <span className="relative z-10 flex size-16 items-center justify-center rounded-full bg-white/95 text-[#0A2540] shadow-xl transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
-                <PlayCircle className="size-8" aria-hidden="true" />
-              </span>
-            </button>
-          ) : (
-            <>
-              <iframe
-                src={gdriveStarted ? `${googleDriveEmbedUrl}?autoplay=1` : googleDriveEmbedUrl}
-                title={title}
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-                {...({ webkitallowfullscreen: "true", mozallowfullscreen: "true" } as Record<string, string>)}
-                sandbox="allow-scripts allow-same-origin allow-presentation"
-                style={{ width: "100%", height: "100%" }}
-                className="absolute inset-0 h-full w-full border-0"
-              />
-              {/* Block top-right Google Drive pop-out icon */}
-              <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-14 z-10" />
-            </>
-          )}
-
-          {isFullscreenFallback ? (
-            <button
-              type="button"
-              onClick={() => setIsFullscreenFallback(false)}
-              className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white border border-white/25 shadow-lg cursor-pointer"
-            >
-              <X className="size-4" aria-hidden="true" />
-              <span>Fermer</span>
-            </button>
-          ) : null}
-        </div>
-
-        <div className="flex justify-end w-full">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleGdriveFullscreen()}
-            className="w-full rounded-xl justify-center gap-2"
-          >
-            <Maximize2 className="size-4" aria-hidden="true" />
-            <span>Plein écran</span>
-          </Button>
-        </div>
-      </div>
+      <GoogleDrivePlayer
+        key={googleDriveEmbedUrl}
+        googleDriveEmbedUrl={googleDriveEmbedUrl}
+        posterUrl={posterUrl}
+        title={title}
+      />
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
-        {googleDriveEmbedUrl ? (
-          <div
-            className="relative size-full select-none"
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <iframe
-              src={googleDriveEmbedUrl}
-              title={title}
-              allow="autoplay; fullscreen; encrypted-media"
-              allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-              className="size-full border-0"
-            />
-            {/* Block top-right Google Drive pop-out / open-in-new-tab button */}
-            <div
-              aria-hidden="true"
-              className="absolute top-0 right-0 z-10 h-14 w-16 bg-transparent"
-            />
-          </div>
-        ) : errored ? (
+        {errored ? (
           <div
             role="alert"
             className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center text-surface"
@@ -353,6 +260,168 @@ function LessonWatchPlayer({
           <span>{t("signInToTrack")}</span>
         </p>
       ) : null}
+    </div>
+  );
+}
+
+type GoogleDrivePlayerProps = {
+  googleDriveEmbedUrl: string;
+  posterUrl: string | null;
+  title: string;
+};
+
+function GoogleDrivePlayer({
+  googleDriveEmbedUrl,
+  posterUrl,
+  title,
+}: GoogleDrivePlayerProps) {
+  const pathname = usePathname();
+  const isOnCourseRoute = pathname?.includes("/courses/") ?? false;
+  const gdriveContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const gdriveIframeRef = React.useRef<HTMLIFrameElement>(null);
+  const [gdriveStarted, setGdriveStarted] = React.useState(false);
+  const [isFullscreenFallback, setIsFullscreenFallback] = React.useState(false);
+
+  // Blank the iframe src synchronously before DOM detachment (useLayoutEffect)
+  // when navigating away from /courses/, unmounting, or on browser back/hide.
+  // Cross-origin iframes cannot be paused directly, so setting src = "about:blank"
+  // while the DOM node is still attached stops audio immediately.
+  React.useLayoutEffect(() => {
+    const iframe = gdriveIframeRef.current;
+
+    if (!isOnCourseRoute) {
+      if (iframe) {
+        iframe.src = "about:blank";
+      }
+      setGdriveStarted(false);
+    }
+
+    const stopIframe = () => {
+      const current = gdriveIframeRef.current ?? iframe;
+      if (current) {
+        current.src = "about:blank";
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        stopIframe();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", stopIframe);
+    window.addEventListener("popstate", stopIframe);
+    const unsubscribeMedia = onOtherMediaPlay(`gdrive-${googleDriveEmbedUrl}`, () => {
+      stopIframe();
+      setGdriveStarted(false);
+    });
+
+    return () => {
+      unsubscribeMedia();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", stopIframe);
+      window.removeEventListener("popstate", stopIframe);
+      stopIframe();
+    };
+  }, [googleDriveEmbedUrl, isOnCourseRoute]);
+
+  const handleGdriveFullscreen = React.useCallback(async () => {
+    const el = gdriveContainerRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
+    if (!el) return;
+
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+        return;
+      }
+      if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+        return;
+      }
+    } catch {
+      // iOS Safari / cross-origin iframe fallback
+    }
+    setIsFullscreenFallback(true);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-3 min-w-0 w-full">
+      <div
+        ref={gdriveContainerRef}
+        onContextMenu={(e) => e.preventDefault()}
+        className={cn(
+          "select-none bg-black",
+          isFullscreenFallback
+            ? "fixed inset-0 z-50 w-full h-[100dvh]"
+            : "relative w-full aspect-video overflow-hidden rounded-xl",
+        )}
+      >
+        {!gdriveStarted && posterUrl ? (
+          <button
+            type="button"
+            onClick={() => {
+              notifyMediaPlay(`gdrive-${googleDriveEmbedUrl}`);
+              setGdriveStarted(true);
+            }}
+            aria-label={`Lire la vidéo : ${title}`}
+            className="group absolute inset-0 z-20 flex items-center justify-center bg-black/20 cursor-pointer"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={posterUrl}
+              alt={title}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <span className="relative z-10 flex size-16 items-center justify-center rounded-full bg-white/95 text-[#0A2540] shadow-xl transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+              <PlayCircle className="size-8" aria-hidden="true" />
+            </span>
+          </button>
+        ) : isOnCourseRoute ? (
+          <>
+            <iframe
+              key={`${googleDriveEmbedUrl}-${pathname}`}
+              ref={gdriveIframeRef}
+              src={gdriveStarted ? `${googleDriveEmbedUrl}?autoplay=1` : googleDriveEmbedUrl}
+              title={title}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              {...({ webkitallowfullscreen: "true", mozallowfullscreen: "true" } as Record<string, string>)}
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              style={{ width: "100%", height: "100%" }}
+              className="absolute inset-0 h-full w-full border-0"
+            />
+            {/* Block top-right Google Drive pop-out icon */}
+            <div aria-hidden="true" className="absolute top-0 right-0 w-16 h-14 z-10" />
+          </>
+        ) : null}
+
+        {isFullscreenFallback ? (
+          <button
+            type="button"
+            onClick={() => setIsFullscreenFallback(false)}
+            className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white border border-white/25 shadow-lg cursor-pointer"
+          >
+            <X className="size-4" aria-hidden="true" />
+            <span>Fermer</span>
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex justify-end w-full">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void handleGdriveFullscreen()}
+          className="w-full rounded-xl justify-center gap-2"
+        >
+          <Maximize2 className="size-4" aria-hidden="true" />
+          <span>Plein écran</span>
+        </Button>
+      </div>
     </div>
   );
 }

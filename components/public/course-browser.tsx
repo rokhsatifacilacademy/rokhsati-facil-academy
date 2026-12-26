@@ -447,9 +447,6 @@ function CourseDrilldown({
           <h2 id="drilldown-title" className="text-h2 font-semibold text-brand-navy-deep">
             {course.title}
           </h2>
-          <p className="mt-3 text-small text-brand-text-muted-slate">
-            {coursesT("emptyLessons")}
-          </p>
         </div>
       </section>
     );
@@ -667,11 +664,7 @@ function CourseDrilldown({
             <h3 className="text-h3 font-semibold text-brand-navy-deep mb-4">
               {t("lecciones")}
             </h3>
-            {course.lessons.length === 0 ? (
-              <p className="text-small text-brand-text-muted-slate">
-                {coursesT("emptyLessons")}
-              </p>
-            ) : (
+            {course.lessons.length > 0 ? (
               <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {course.lessons.map((lesson) => {
                   const state = lessonProgress.get(lesson.id) ?? null;
@@ -687,7 +680,7 @@ function CourseDrilldown({
                   );
                 })}
               </ul>
-            )}
+            ) : null}
           </div>
         )}
       </div>

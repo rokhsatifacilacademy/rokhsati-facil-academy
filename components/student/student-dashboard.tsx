@@ -7,11 +7,9 @@ import {
   FileText,
   Film,
   Lightbulb,
-  Lock,
   PlayCircle,
   Target,
   Trophy,
-  Unlock,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
@@ -94,7 +92,7 @@ export default async function StudentDashboard({
           </Card>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Card className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -114,46 +112,6 @@ export default async function StudentDashboard({
                 </div>
                 <p className="mt-3 text-caption text-muted-foreground">
                   {t("academy.inProgressLessons")}: {academy.inProgressLessons}
-                </p>
-              </Card>
-              <Card className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-small font-medium text-muted-foreground">
-                      {t("academy.availableLessons")}
-                    </p>
-                    <p className="mt-2 text-h2 font-semibold text-foreground">
-                      {academy.availableLessons}
-                    </p>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success"
-                  >
-                    <Unlock className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-3 text-caption text-muted-foreground">{t("academy.freeLabel")}</p>
-              </Card>
-              <Card className="p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-small font-medium text-muted-foreground">
-                      {t("academy.lockedLessons")}
-                    </p>
-                    <p className="mt-2 text-h2 font-semibold text-foreground">
-                      {academy.lockedLessons}
-                    </p>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"
-                  >
-                    <Lock className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-3 text-caption text-muted-foreground">
-                  {t("academy.lockedLabel")}
                 </p>
               </Card>
               <Card className="p-5">
@@ -196,12 +154,6 @@ export default async function StudentDashboard({
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <Badge variant="secondary">
                           {t("academy.totalLessons")}: {course.totalLessons}
-                        </Badge>
-                        <Badge variant="success">
-                          {t("academy.availableLessons")}: {course.availableLessons}
-                        </Badge>
-                        <Badge variant="outline">
-                          {t("academy.lockedLessons")}: {course.lockedLessons}
                         </Badge>
                       </div>
                     </div>
@@ -269,16 +221,8 @@ export default async function StudentDashboard({
                                 {lesson.description}
                               </p>
                             ) : null}
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant={lesson.isFree ? "success" : "secondary"}>
-                                {lesson.isFree ? (
-                                  <Unlock className="size-3.5" aria-hidden="true" />
-                                ) : (
-                                  <Lock className="size-3.5" aria-hidden="true" />
-                                )}
-                                {lesson.isFree ? t("academy.freeLabel") : t("academy.lockedLabel")}
-                              </Badge>
-                              {lesson.status !== "NOT_STARTED" ? (
+                            {lesson.status !== "NOT_STARTED" ? (
+                              <div className="flex flex-wrap items-center gap-2">
                                 <Badge
                                   variant={lesson.status === "COMPLETED" ? "success" : "warning"}
                                 >
@@ -286,8 +230,8 @@ export default async function StudentDashboard({
                                     ? t("lessons.completed")
                                     : t("lessons.inProgress")}
                                 </Badge>
-                              ) : null}
-                            </div>
+                              </div>
+                            ) : null}
                             {lesson.status !== "NOT_STARTED" ? (
                               <div>
                                 <Progress

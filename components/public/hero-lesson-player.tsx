@@ -1,4 +1,5 @@
 import { BookOpen, PlayCircle } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +18,20 @@ function HeroLessonPlayer({ freeLesson, watchHref }: HeroLessonPlayerProps) {
   const coursesT = useTranslations("Public.courses");
 
   const minutes = freeLesson ? durationInMinutes(freeLesson.durationSeconds) : null;
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Pause video and release the media source when the component unmounts so
+  // audio does not keep playing when navigating away from this screen.
+  useEffect(() => {
+    return () => {
+      const video = videoRef.current;
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+    };
+  }, []);
 
   return (
     <>
@@ -32,6 +47,7 @@ function HeroLessonPlayer({ freeLesson, watchHref }: HeroLessonPlayerProps) {
           <div className="mt-5 aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
             <video
               key={freeLesson.id}
+              ref={videoRef}
               controls
               playsInline
               preload="metadata"
