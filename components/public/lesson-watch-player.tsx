@@ -52,6 +52,19 @@ function LessonWatchPlayer({
 
   const canTrack = viewer === "student";
 
+  // Pause video and release the media source when the user navigates away so
+  // audio does not keep playing on another screen.
+  React.useEffect(() => {
+    return () => {
+      const video = videoRef.current;
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+    };
+  }, []);
+
   const saveProgress = React.useCallback(
     async (watchedSeconds: number, completed: boolean) => {
       if (!canTrack || savingRef.current) return;

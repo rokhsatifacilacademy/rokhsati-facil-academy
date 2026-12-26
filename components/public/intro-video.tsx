@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -33,6 +33,19 @@ export function IntroVideo({
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
   const [durationText, setDurationText] = useState(durationLabel);
+
+  // Pause video and release the media source when the user navigates away so
+  // audio does not keep playing on another screen.
+  useEffect(() => {
+    return () => {
+      const video = videoRef.current;
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+    };
+  }, []);
 
   const toggle = useCallback(() => {
     const video = videoRef.current;
