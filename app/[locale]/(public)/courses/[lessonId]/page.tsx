@@ -258,10 +258,12 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
             {/* Mandatory / interactive QCM section */}
             {canPlay ? (
               <VideoQuizSection
+                locale={locale}
                 videoId={primaryVideo?.id ?? null}
                 lessonId={lesson.id}
                 videoTitle={primaryVideo?.title ?? lesson.title}
                 canSubmit={canPlay}
+                nextLessonHref={nextLesson ? `/courses/${encodeURIComponent(nextLesson.id)}` : null}
               />
             ) : null}
 

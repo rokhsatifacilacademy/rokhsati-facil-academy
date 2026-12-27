@@ -11,8 +11,9 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 type StudentQuestion = {
@@ -46,23 +47,106 @@ type QuizSubmitResponse = {
   answers: GradedQuestion[];
 };
 
+const COPY = {
+  es: {
+    loading: "Cargando preguntas…",
+    loadError: "No se pudieron cargar las preguntas para este vídeo.",
+    submitError: "Ocurrió un error al validar el test.",
+    authError: "Inicia sesión como estudiante para guardar tu puntuación.",
+    title: "Test de validación",
+    questionOf: (c: number, t: number) => `Pregunta ${c} / ${t}`,
+    reviewOf: (c: number, t: number) => `Pregunta ${c} de ${t}`,
+    previous: "Anterior",
+    next: "Continuar",
+    finish: "Finalizar y ver puntuación",
+    validating: "Validando…",
+    passedTitle: "¡Enhorabuena!",
+    failedTitle: "Sigue intentándolo",
+    scoreLabel: "Puntuación:",
+    correct: "Correcta",
+    incorrect: "Incorrecta",
+    yourAnswer: "Tu respuesta:",
+    correctAnswer: "Respuesta correcta:",
+    correctionVideo: "Vídeo de corrección",
+    explanation: "Explicación",
+    retry: "Reintentar el test",
+    nextVideo: "Siguiente vídeo",
+    nextUnlocked: "¡Siguiente vídeo desbloqueado!",
+  },
+  ar: {
+    loading: "جارٍ تحميل الأسئلة…",
+    loadError: "تعذر تحميل أسئلة هذا الفيديو.",
+    submitError: "حدث خطأ أثناء التحقق من الإجابات.",
+    authError: "سجّل الدخول كطالب لحفظ نتيجتك.",
+    title: "اختبار التحقق",
+    questionOf: (c: number, t: number) => `السؤال ${c} / ${t}`,
+    reviewOf: (c: number, t: number) => `السؤال ${c} من ${t}`,
+    previous: "السابق",
+    next: "متابعة",
+    finish: "إنهاء وعرض النتيجة",
+    validating: "جارٍ التحقق…",
+    passedTitle: "أحسنت!",
+    failedTitle: "واصل المحاولة",
+    scoreLabel: "النتيجة:",
+    correct: "صحيح",
+    incorrect: "خطأ",
+    yourAnswer: "إجابتك:",
+    correctAnswer: "الإجابة الصحيحة:",
+    correctionVideo: "فيديو التصحيح",
+    explanation: "الشرح",
+    retry: "إعادة الاختبار",
+    nextVideo: "الفيديو التالي",
+    nextUnlocked: "تم فتح الفيديو التالي!",
+  },
+  fr: {
+    loading: "Chargement des questions…",
+    loadError: "Impossible de charger les questions pour cette vidéo.",
+    submitError: "Une erreur est survenue lors de la validation du quiz.",
+    authError: "Connectez-vous en tant qu'étudiant pour enregistrer votre score.",
+    title: "Quiz de validation",
+    questionOf: (c: number, t: number) => `Question ${c} / ${t}`,
+    reviewOf: (c: number, t: number) => `Question ${c} sur ${t}`,
+    previous: "Précédente",
+    next: "Continuer",
+    finish: "Terminer et voir le score",
+    validating: "Validation…",
+    passedTitle: "Félicitations !",
+    failedTitle: "Continuez vos efforts",
+    scoreLabel: "Score :",
+    correct: "Correct",
+    incorrect: "Incorrect",
+    yourAnswer: "Votre réponse :",
+    correctAnswer: "Bonne réponse :",
+    correctionVideo: "Vidéo de correction",
+    explanation: "Explication",
+    retry: "Réessayer le quiz",
+    nextVideo: "Vidéo suivante",
+    nextUnlocked: "Vidéo suivante débloquée !",
+  },
+} as const;
+
 type VideoQuizSectionProps = {
+  locale?: string;
   videoId?: string | null;
   lessonId?: string | null;
   videoTitle: string;
   canSubmit: boolean;
+  nextLessonHref?: string | null;
   onNextVideo?: () => void;
   hasNextVideo?: boolean;
 };
 
 export function VideoQuizSection({
+  locale = "es",
   videoId,
   lessonId,
   videoTitle,
   canSubmit,
+  nextLessonHref,
   onNextVideo,
   hasNextVideo = false,
 }: VideoQuizSectionProps) {
+  const c = locale === "ar" ? COPY.ar : locale === "fr" ? COPY.fr : COPY.es;
   const [questions, setQuestions] = React.useState<StudentQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -335,12 +419,17 @@ export function VideoQuizSection({
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Button type="button" variant="outline" onClick={handleRetry}>
             <RotateCcw className="size-4" aria-hidden="true" />
-            <span>Réessayer le quiz</span>
+            <span>{c.retry}</span>
           </Button>
-          {hasNextVideo && onNextVideo ? (
+          {result.passed && nextLessonHref ? (
+            <Link href={nextLessonHref} className={buttonVariants({ size: "default" })}>
+              <span>{c.nextVideo}</span>
+              <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
+            </Link>
+          ) : hasNextVideo && onNextVideo ? (
             <Button type="button" onClick={onNextVideo}>
-              <span>Vidéo suivante</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <span>{c.nextVideo}</span>
+              <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
             </Button>
           ) : null}
         </div>
@@ -360,12 +449,12 @@ export function VideoQuizSection({
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-h3 font-semibold text-foreground">Quiz de validation</h2>
+          <h2 className="text-h3 font-semibold text-foreground">{c.title}</h2>
           <span className="text-caption font-semibold text-muted-foreground">
-            Question {currentIndex + 1} / {questions.length}
+            {c.questionOf(currentIndex + 1, questions.length)}
           </span>
         </div>
-        <Progress value={progressValue} aria-label="Progression du quiz" className="h-1.5" />
+        <Progress value={progressValue} aria-label={c.title} className="h-1.5" />
       </div>
 
       <p className="text-body-lg font-medium text-foreground leading-relaxed">
@@ -415,7 +504,7 @@ export function VideoQuizSection({
           onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
           className="w-full justify-center sm:w-auto"
         >
-          Précédente
+          {c.previous}
         </Button>
 
         <Button
@@ -427,17 +516,17 @@ export function VideoQuizSection({
           {submitting ? (
             <>
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-              <span>Validation…</span>
+              <span>{c.validating}</span>
             </>
           ) : isLast ? (
             <>
-              <span className="truncate">Terminer et voir le score</span>
+              <span className="truncate">{c.finish}</span>
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
             </>
           ) : (
             <>
-              <span>Continuer</span>
-              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              <span>{c.next}</span>
+              <ArrowRight className="flip-in-rtl size-4 shrink-0" aria-hidden="true" />
             </>
           )}
         </Button>
