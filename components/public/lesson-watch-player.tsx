@@ -60,6 +60,14 @@ function LessonWatchPlayer({
   // the new one starts (Next.js may reuse the component instance across
   // dynamic-route navigations).
   React.useEffect(() => {
+    const mediaId = `lesson-video-${lessonId}`;
+    const unsubscribeMedia = onOtherMediaPlay(mediaId, () => {
+      const video = videoRef.current;
+      if (video && !video.paused) {
+        video.pause();
+      }
+    });
+
     const handleVisibilityChange = () => {
       const video = videoRef.current;
       if (document.visibilityState === "hidden" && video) {
@@ -70,6 +78,7 @@ function LessonWatchPlayer({
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      unsubscribeMedia();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       const video = videoRef.current;
       if (video) {
@@ -209,6 +218,7 @@ function LessonWatchPlayer({
               className="size-full object-contain"
               onLoadedMetadata={() => setLoading(false)}
               onCanPlay={() => setLoading(false)}
+              onPlay={() => notifyMediaPlay(`lesson-video-${lessonId}`)}
               onTimeUpdate={handleTimeUpdate}
               onPause={handlePause}
               onEnded={handleEnded}
@@ -352,6 +362,11 @@ function GoogleDrivePlayer({
     const stopIframe = () => {
       const current = gdriveIframeRef.current ?? iframe;
       if (current) {
+        try {
+          current.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
+        } catch {
+          // Cross-origin postMessage may be ignored; blanking src stops playback.
+        }
         current.src = "about:blank";
       }
     };
@@ -452,8 +467,6 @@ function GoogleDrivePlayer({
               src={gdriveStarted ? `${googleDriveEmbedUrl}?autoplay=1` : googleDriveEmbedUrl}
               title={title}
               allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              {...({ webkitallowfullscreen: "true", mozallowfullscreen: "true" } as Record<string, string>)}
               sandbox="allow-scripts allow-same-origin allow-presentation"
               style={{ width: "100%", height: "100%" }}
               className="absolute inset-0 h-full w-full border-0"
