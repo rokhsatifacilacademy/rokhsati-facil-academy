@@ -1682,6 +1682,8 @@
       "delete": "Eliminar",
       "deleting": "Eliminando...",
       "edit": "Editar",
+      "publish": "Publicar",
+      "unpublish": "Despublicar",
       "save": "Guardar",
       "saving": "Guardando...",
       "save": "Guardar cambios",
@@ -1860,6 +1862,10 @@
       "noLesson": "Sin lección",
       "published": "Publicada",
       "draft": "Borrador",
+      "status": {
+        "published": "Publicada",
+        "drafted": "Pasada a borrador"
+      },
       "form": {
         "createTitle": "Nueva pregunta",
         "createDescription": "Define el enunciado, las opciones, la respuesta o respuestas correctas y su explicación.",

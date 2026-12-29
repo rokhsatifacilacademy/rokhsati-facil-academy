@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
+  Power,
   Save,
   Search,
   Trash2,
@@ -24,6 +25,7 @@ import {
   createQuestionAction,
   deleteQuestionAction,
   removeQuestionImageAction,
+  toggleQuestionPublishedAction,
   updateQuestionAction,
   updateQuestionCorrectionVideoGdriveAction,
 } from "@/app/actions/admin-content";
@@ -142,6 +144,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
 
   const [deleteTarget, setDeleteTarget] = React.useState<AdminQuestion | null>(null);
   const [deleting, setDeleting] = React.useState(false);
+  const [togglingPublished, setTogglingPublished] = React.useState<Set<string>>(new Set());
 
   const [bulkOpen, setBulkOpen] = React.useState(false);
   const [bulkText, setBulkText] = React.useState("");
@@ -446,6 +449,28 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
     }
   };
 
+  const togglePublished = async (item: AdminQuestion) => {
+    if (togglingPublished.has(item.id)) return;
+    setTogglingPublished((prev) => new Set([...prev, item.id]));
+    try {
+      const result = await toggleQuestionPublishedAction(item.id, !item.isPublished);
+      if (!result.ok) {
+        toast.error(t(actionErrorKey(result.error) as never));
+        return;
+      }
+      toast.success(t(`questions.status.${!item.isPublished ? "published" : "drafted"}`));
+      router.refresh();
+    } catch {
+      toast.error(t("questions.errors.unexpected"));
+    } finally {
+      setTogglingPublished((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
   const handleBulkOpenChange = (open: boolean) => {
     if (importing) return;
     if (!open) {
@@ -720,6 +745,26 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                       >
                         <Pencil className="size-3.5" aria-hidden="true" />
                         <span>{t("common.edit")}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => togglePublished(item)}
+                        disabled={togglingPublished.has(item.id)}
+                      >
+                        {togglingPublished.has(item.id) ? (
+                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Power className="size-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {togglingPublished.has(item.id)
+                            ? t("common.saving")
+                            : item.isPublished
+                              ? t("common.unpublish")
+                              : t("common.publish")}
+                        </span>
                       </Button>
                       <Button
                         type="button"

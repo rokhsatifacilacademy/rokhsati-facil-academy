@@ -15,6 +15,7 @@ import {
   createQuestion,
   deleteQuestion,
   removeQuestionImage,
+  toggleQuestionPublished,
   updateQuestion,
   type QuestionBulkResult,
   type QuestionInput,
@@ -195,6 +196,15 @@ export async function removeQuestionImageAction(questionId: string): Promise<Mut
   if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
   if (!isSafeId(questionId)) return { ok: false, error: "notFound" };
   return removeQuestionImage(questionId);
+}
+
+export async function toggleQuestionPublishedAction(
+  questionId: string,
+  isPublished: boolean,
+): Promise<MutationResult> {
+  if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isSafeId(questionId)) return { ok: false, error: "notFound" };
+  return toggleQuestionPublished(questionId, isPublished);
 }
 
 export async function updateQuestionCorrectionVideoGdriveAction(

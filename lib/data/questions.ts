@@ -901,3 +901,26 @@ export async function getQuestionImageAuthorization(
   }
   return { allowed: true, storagePath: row.image_path };
 }
+
+export async function toggleQuestionPublished(
+  questionId: string,
+  isPublished: boolean,
+): Promise<MutationResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isSafeRecordId(questionId)) return { ok: false, error: "notFound" };
+
+  const client = getServiceClient();
+  const { error } = await client
+    .from("questions")
+    .update({
+      is_published: isPublished,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", questionId);
+  throwIfError(error, "Failed to toggle question publication");
+  await writeAuditLog(admin.id, AUDIT_ACTIONS.questionUpdated, "question", questionId, {
+    published: isPublished,
+  });
+  return { ok: true };
+}

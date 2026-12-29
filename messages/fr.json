@@ -1682,6 +1682,8 @@
       "delete": "Supprimer",
       "deleting": "Suppression...",
       "edit": "Modifier",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
       "save": "Enregistrer",
       "saving": "Enregistrement...",
       "save": "Enregistrer les modifications",
@@ -1860,6 +1862,10 @@
       "noLesson": "Sans leçon",
       "published": "Publiée",
       "draft": "Brouillon",
+      "status": {
+        "published": "Publiée",
+        "drafted": "Passée en brouillon"
+      },
       "form": {
         "createTitle": "Nouvelle question",
         "createDescription": "Définissez l'énoncé, les options, la ou les bonnes réponses et leur explication.",
