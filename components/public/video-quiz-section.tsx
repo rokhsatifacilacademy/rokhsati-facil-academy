@@ -157,6 +157,9 @@ export function VideoQuizSection({
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
   const [reviewIndex, setReviewIndex] = React.useState(0);
 
+  const reviewed = result ? result.answers[reviewIndex] : null;
+  const autoPlayCorrectionUrl = reviewed && !reviewed.isCorrect && reviewed.correctionVideoUrl ? reviewed.correctionVideoUrl : null;
+
   const questionsEndpoint = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}/questions`
     : lessonId
@@ -283,7 +286,7 @@ export function VideoQuizSection({
     return (
       <section
         aria-label="Résultat du quiz"
-        className="flex flex-col gap-6 rounded-2xl border border-border/70 bg-surface p-6 sm:p-8 shadow-xs"
+        className="flex flex-col gap-6 rounded-2xl border border-border/70 bg-surface p-6 shadow-xs sm:p-8"
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <span
@@ -369,7 +372,14 @@ export function VideoQuizSection({
                 <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
                   {reviewed.correctionVideoUrl.includes("drive.google.com") ? (
                     <iframe
-                      src={reviewed.correctionVideoUrl}
+                      key={reviewed.questionId}
+                      src={
+                        reviewed.correctionVideoUrl === autoPlayCorrectionUrl
+                          ? reviewed.correctionVideoUrl.includes("?")
+                            ? reviewed.correctionVideoUrl + "&autoplay=1"
+                            : reviewed.correctionVideoUrl + "?autoplay=1"
+                          : reviewed.correctionVideoUrl
+                      }
                       title="Vidéo de correction"
                       allow="autoplay; fullscreen; picture-in-picture"
                       allowFullScreen
@@ -377,9 +387,11 @@ export function VideoQuizSection({
                     />
                   ) : (
                     <video
+                      key={reviewed.questionId}
                       controls
                       playsInline
                       preload="metadata"
+                      autoPlay={reviewed.correctionVideoUrl === autoPlayCorrectionUrl}
                       src={reviewed.correctionVideoUrl}
                       className="size-full object-contain"
                     />
@@ -388,7 +400,7 @@ export function VideoQuizSection({
               </div>
             ) : !reviewed.isCorrect && reviewed.explanation ? (
               <div className="rounded-lg border border-border bg-surface p-4 text-small text-muted-foreground">
-                <p className="font-semibold text-foreground mb-1">Explication</p>
+                <p className="mb-1 font-semibold text-foreground">Explication</p>
                 <p>{reviewed.explanation}</p>
               </div>
             ) : null}
@@ -457,7 +469,7 @@ export function VideoQuizSection({
         <Progress value={progressValue} aria-label={c.title} className="h-1.5" />
       </div>
 
-      <p className="text-body-lg font-medium text-foreground leading-relaxed">
+      <p className="text-body-lg leading-relaxed font-medium text-foreground">
         {question.questionText}
       </p>
 
@@ -473,10 +485,10 @@ export function VideoQuizSection({
               aria-checked={isSelected}
               onClick={() => handleSelectOption(question.id, answer.id)}
               className={cn(
-                "flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-start transition-all duration-150 cursor-pointer",
+                "flex w-full cursor-pointer items-center gap-4 rounded-xl border px-4 py-3.5 text-start transition-all duration-150",
                 isSelected
-                  ? "border-primary bg-primary/5 ring-1 ring-primary/20 text-foreground"
-                  : "border-border bg-background hover:border-border/80 hover:bg-muted/40 text-foreground",
+                  ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary/20"
+                  : "border-border bg-background text-foreground hover:border-border/80 hover:bg-muted/40",
               )}
             >
               <span
