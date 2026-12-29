@@ -11,6 +11,7 @@ import {
 } from "@/lib/data/vocabulary";
 import {
   bulkImportQuestions,
+  commitQuestionCorrectionVideoGdrive,
   createQuestion,
   deleteQuestion,
   removeQuestionImage,
@@ -138,6 +139,7 @@ export async function bulkImportVocabularyAction(text: string): Promise<Vocabula
 function sanitizeQuestionInput(input: QuestionInput): QuestionInput {
   return {
     lessonId: input?.lessonId ?? null,
+    videoId: input?.videoId ?? null,
     questionType: input?.questionType === "multiple" ? "multiple" : "single",
     prompt: safeString(input?.prompt, 1000),
     explanationDarija: safeString(input?.explanationDarija, 2000),
@@ -191,6 +193,15 @@ export async function removeQuestionImageAction(questionId: string): Promise<Mut
   if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
   if (!isSafeId(questionId)) return { ok: false, error: "notFound" };
   return removeQuestionImage(questionId);
+}
+
+export async function updateQuestionCorrectionVideoGdriveAction(
+  questionId: string,
+  gdriveUrl: string | null,
+): Promise<MutationResult> {
+  if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isSafeId(questionId)) return { ok: false, error: "notFound" };
+  return commitQuestionCorrectionVideoGdrive(questionId, { gdriveUrl });
 }
 
 /* -------------------------------------------------------------------------- */

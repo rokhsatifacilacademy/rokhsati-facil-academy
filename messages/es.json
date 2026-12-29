@@ -1906,6 +1906,17 @@
         "uploadedSuccess": "Imagen actualizada.",
         "removedSuccess": "Imagen eliminada."
       },
+      "correctionVideo": {
+        "title": "Vídeo de corrección",
+        "description": "Opcional. Se muestra al alumno cuando responde incorrectamente.",
+        "placeholder": "https://drive.google.com/file/d/...",
+        "hint": "Solo se admiten enlaces de Google Drive (file/d/... o open?id=...).",
+        "saveFirst": "Guarda la pregunta primero para poder añadir un vídeo de corrección.",
+        "save": "Guardar enlace",
+        "saved": "Enlace actualizado.",
+        "remove": "Eliminar vídeo",
+        "removed": "Enlace eliminado."
+      },
       "deleteConfirmTitle": "¿Eliminar la pregunta?",
       "deleteConfirmDescription": "La pregunta se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "deleteSuccess": "Pregunta eliminada.",

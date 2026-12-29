@@ -1900,6 +1900,17 @@
         "uploadedSuccess": "تم تحديث الصورة.",
         "removedSuccess": "تم حذف الصورة."
       },
+      "correctionVideo": {
+        "title": "فيديو التصحيح",
+        "description": "اختياري. يُعرض للطالب عند الإجابة بشكل خاطئ.",
+        "placeholder": "https://drive.google.com/file/d/...",
+        "hint": "يُقبل فقط روابط Google Drive (file/d/... أو open?id=...).",
+        "saveFirst": "احفظ السؤال أولاً لإضافة فيديو التصحيح.",
+        "save": "حفظ الرابط",
+        "saved": "تم تحديث الرابط.",
+        "remove": "حذف الفيديو",
+        "removed": "تم حذف الرابط."
+      },
       "deleteConfirmTitle": "حذف السؤال؟",
       "deleteConfirmDescription": "سيُحذف السؤال نهائياً. لا يمكن التراجع عن هذا الإجراء.",
       "deleteSuccess": "تم حذف السؤال.",

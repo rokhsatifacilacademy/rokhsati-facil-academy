@@ -24,6 +24,15 @@ import {
   type LessonSections,
   type MutationResult,
 } from "@/lib/data/academy";
+import { listQuestionsForVideo, reorderQuestions } from "@/lib/data/questions";
+import {
+  createVideo,
+  deleteVideo,
+  reorderVideos,
+  updateVideo,
+  type VideoInput,
+  type VideoMutationResult,
+} from "@/lib/data/video-lessons";
 import { updateAdminProfile } from "@/lib/services/profile";
 import {
   setUserAccountStatus,
@@ -402,6 +411,75 @@ export async function deleteLessonAction(lessonId: string): Promise<MutationResu
   }
 
   return deleteLesson(String(lessonId));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Video management                                                           */
+/* -------------------------------------------------------------------------- */
+
+function sanitizeVideoInput(input: VideoInput): VideoInput {
+  return {
+    title: typeof input?.title === "string" ? input.title.trim().slice(0, 160) : "",
+    description: typeof input?.description === "string" ? input.description.trim().slice(0, 2000) : "",
+    videoStoragePath: typeof input?.videoStoragePath === "string" ? input.videoStoragePath : null,
+    videoMimeType:
+      input?.videoMimeType === "video/mp4" || input?.videoMimeType === "video/webm"
+        ? input.videoMimeType
+        : null,
+    durationSeconds:
+      input?.durationSeconds === null || input?.durationSeconds === undefined
+        ? null
+        : integerOrNull(input.durationSeconds),
+    position: integerOrNull(input?.position) ?? 0,
+    isActive: input?.isActive === true,
+    passingScore: integerOrNull(input?.passingScore) ?? 70,
+  };
+}
+
+export async function createVideoAction(
+  lessonId: string,
+  input: VideoInput,
+): Promise<VideoMutationResult<{ id: string }>> {
+  if (!(await getActiveAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(lessonId))) return { ok: false, error: "notFound" };
+  return createVideo(String(lessonId), sanitizeVideoInput(input));
+}
+
+export async function updateVideoAction(
+  videoId: string,
+  input: VideoInput,
+): Promise<VideoMutationResult> {
+  if (!(await getActiveAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(videoId))) return { ok: false, error: "notFound" };
+  return updateVideo(String(videoId), sanitizeVideoInput(input));
+}
+
+export async function deleteVideoAction(videoId: string): Promise<VideoMutationResult> {
+  if (!(await getActiveAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(videoId))) return { ok: false, error: "notFound" };
+  return deleteVideo(String(videoId));
+}
+
+export async function reorderVideosAction(
+  lessonId: string,
+  orderedVideoIds: string[],
+): Promise<{ ok: true } | { ok: false, error: "unauthorized" | "notFound" | "validation" | "unexpected" }> {
+  if (!(await getActiveAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(lessonId))) return { ok: false, error: "notFound" };
+  return reorderVideos(String(lessonId), orderedVideoIds.map(String));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Question video association & ordering                                      */
+/* -------------------------------------------------------------------------- */
+
+export async function reorderQuestionsAction(
+  videoId: string,
+  orderedQuestionIds: string[],
+): Promise<{ ok: true } | { ok: false, error: "unauthorized" | "notFound" | "validation" | "unexpected" }> {
+  if (!(await getActiveAdmin())) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(videoId))) return { ok: false, error: "notFound" };
+  return reorderQuestions(String(videoId), orderedQuestionIds.map(String));
 }
 
 /* -------------------------------------------------------------------------- */

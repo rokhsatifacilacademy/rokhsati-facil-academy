@@ -29,6 +29,8 @@ export type AdminQuestion = {
   id: string;
   lessonId: string | null;
   lessonTitle: string | null;
+  videoId: string | null;
+  videoTitle: string | null;
   questionType: QuestionType;
   prompt: string;
   explanationDarija: string;
@@ -37,6 +39,7 @@ export type AdminQuestion = {
   difficulty: QuestionDifficulty;
   imagePath: string | null;
   imageUrl: string | null;
+  correctionVideoUrl: string | null;
   isPublished: boolean;
   options: AdminQuestionOption[];
   createdAt: string;
@@ -47,6 +50,7 @@ export type QuestionOptionInput = { text: string; isCorrect: boolean };
 
 export type QuestionInput = {
   lessonId?: string | null;
+  videoId?: string | null;
   questionType?: string;
   prompt: string;
   explanationDarija?: string;
@@ -105,12 +109,21 @@ function validateQuestionInput(input: QuestionInput) {
       : isSafeRecordId(rawLesson)
         ? rawLesson
         : ("invalid" as const);
+  const rawVideo = input?.videoId;
+  const videoId =
+    rawVideo === undefined || rawVideo === null || rawVideo === ""
+      ? null
+      : isSafeRecordId(rawVideo)
+        ? rawVideo
+        : ("invalid" as const);
   const imagePath = clean(input?.imagePath, 900);
   const isPublished = input?.isPublished === true;
 
   if (
     prompt.length < 2 ||
     lessonId === "invalid" ||
+    videoId === "invalid" ||
+    (lessonId === null && videoId === null) ||
     !isSafeImageValue(imagePath) ||
     !Array.isArray(input?.options)
   ) {
@@ -137,6 +150,7 @@ function validateQuestionInput(input: QuestionInput) {
     questionType,
     difficulty,
     lessonId,
+    videoId,
     imagePath: imagePath || null,
     isPublished,
     options,
@@ -186,7 +200,9 @@ async function readOptions(questionIds: string[]) {
 type QuestionRow = {
   id: string;
   lesson_id: string | null;
+  video_id: string | null;
   lessons?: { title: string } | { title: string }[] | null;
+  videos?: { title: string } | { title: string }[] | null;
   question_type: QuestionType;
   prompt: string;
   explanation_darija: string;
@@ -194,17 +210,23 @@ type QuestionRow = {
   category: string;
   difficulty: QuestionDifficulty;
   image_path: string | null;
+  correction_video_path: string | null;
   is_published: boolean;
   created_at: string;
   updated_at: string;
 };
 
-const QUESTION_SELECT = `id, lesson_id, lessons(title), question_type, prompt,
+const QUESTION_SELECT = `id, lesson_id, video_id, lessons(title), videos(title), question_type, prompt,
   explanation_darija, explanation_spanish, category, difficulty,
-  image_path, is_published, created_at, updated_at`;
+  image_path, correction_video_path, is_published, created_at, updated_at`;
 
 function lessonTitleOf(row: QuestionRow): string | null {
   const relation = Array.isArray(row.lessons) ? row.lessons[0] : row.lessons;
+  return relation?.title ?? null;
+}
+
+function videoTitleOf(row: QuestionRow): string | null {
+  const relation = Array.isArray(row.videos) ? row.videos[0] : row.videos;
   return relation?.title ?? null;
 }
 
@@ -213,6 +235,8 @@ function mapQuestion(row: QuestionRow, options: AdminQuestionOption[]): AdminQue
     id: row.id,
     lessonId: row.lesson_id,
     lessonTitle: lessonTitleOf(row),
+    videoId: row.video_id ?? null,
+    videoTitle: videoTitleOf(row),
     questionType: row.question_type,
     prompt: row.prompt,
     explanationDarija: row.explanation_darija,
@@ -221,6 +245,7 @@ function mapQuestion(row: QuestionRow, options: AdminQuestionOption[]): AdminQue
     difficulty: row.difficulty,
     imagePath: row.image_path,
     imageUrl: questionImageUrl(row.id, row.image_path),
+    correctionVideoUrl: row.correction_video_path ?? null,
     isPublished: row.is_published === true,
     options,
     createdAt: toIsoRequired(row.created_at),
@@ -359,6 +384,7 @@ export async function createQuestion(
     const { error } = await client.from("questions").insert({
       id,
       lesson_id: data.lessonId,
+      video_id: data.videoId,
       question_type: data.questionType,
       prompt: data.prompt,
       explanation_darija: data.explanationDarija,
@@ -386,6 +412,67 @@ export async function createQuestion(
   }
 }
 
+/**
+ * Loads the published questions of a single video, ordered by position.
+ * Used by the admin video-centric question manager and the student quiz.
+ */
+export async function listQuestionsForVideo(
+  videoId: string,
+): Promise<AdminQuestion[]> {
+  if (!isSafeRecordId(videoId)) return [];
+  const admin = await getActiveAdmin();
+  if (!admin) return [];
+  const client = getServiceClient();
+  const { data: questionRows, error: questionError } = await client
+    .from("questions")
+    .select(QUESTION_SELECT)
+    .eq("video_id", videoId)
+    .eq("is_published", true)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+  throwIfError(questionError, "Failed to load questions for video");
+  const rows = (questionRows ?? []) as QuestionRow[];
+  const optionsMap = await readOptions(rows.map((row) => row.id));
+  return rows.map((row) => mapQuestion(row, optionsMap.get(row.id) ?? []));
+}
+
+export type ReorderQuestionsResult =
+  | { ok: true }
+  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
+
+export async function reorderQuestions(
+  videoId: string,
+  orderedQuestionIds: string[],
+): Promise<ReorderQuestionsResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isSafeRecordId(videoId)) return { ok: false, error: "validation" };
+  if (!Array.isArray(orderedQuestionIds) || orderedQuestionIds.some((id) => !isSafeRecordId(id))) {
+    return { ok: false, error: "validation" };
+  }
+  const client = getServiceClient();
+  const now = new Date().toISOString();
+  try {
+    const updates = orderedQuestionIds.map((questionId, index) =>
+      client
+        .from("questions")
+        .update({ position: index, updated_at: now })
+        .eq("id", questionId)
+        .eq("video_id", videoId),
+    );
+    const results = await Promise.all(updates);
+    const failed = results.find((result) => result.error);
+    if (failed) throw failed.error;
+    await writeAuditLog(admin.id, AUDIT_ACTIONS.questionReordered, "question", null, {
+      reordered: orderedQuestionIds.length,
+      videoId,
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
 export async function updateQuestion(
   questionId: string,
   input: QuestionInput,
@@ -405,11 +492,19 @@ export async function updateQuestion(
     .maybeSingle();
   throwIfError(existingError, "Failed to load question");
   if (!existingData) return { ok: false, error: "notFound" };
-  const existing = existingData as { id: string; image_path: string | null };
+  const existing = existingData as {
+    id: string;
+    image_path: string | null;
+    video_id: string | null;
+  };
 
   // Omitting `imagePath` keeps the current stored image (uploaded or URL).
   if (input?.imagePath === undefined) {
     data.imagePath = existing.image_path;
+  }
+  // Omitting `videoId` keeps the current video association.
+  if (input?.videoId === undefined) {
+    data.videoId = existing.video_id;
   }
 
   const previousUploaded =
@@ -422,6 +517,7 @@ export async function updateQuestion(
       .from("questions")
       .update({
         lesson_id: data.lessonId,
+        video_id: data.videoId,
         question_type: data.questionType,
         prompt: data.prompt,
         explanation_darija: data.explanationDarija,
@@ -597,6 +693,112 @@ export async function bulkImportQuestions(text: string): Promise<QuestionBulkRes
     skipped,
   });
   return { ok: true, imported, skipped };
+}
+
+export async function commitQuestionCorrectionVideo(
+  questionId: string,
+  input: { storagePath: string },
+): Promise<MutationResult<{ previousPath: string | null }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (
+    !isSafeRecordId(questionId) ||
+    !input ||
+    typeof input.storagePath !== "string" ||
+    !/^[A-Za-z0-9][A-Za-z0-9/_.-]{0,300}$/.test(input.storagePath) ||
+    input.storagePath.includes("..") ||
+    input.storagePath.startsWith("/") ||
+    input.storagePath.endsWith("/")
+  ) {
+    return { ok: false, error: "validation" };
+  }
+  const client = getServiceClient();
+  const { data: rowData, error: rowError } = await client
+    .from("questions")
+    .select("correction_video_path")
+    .eq("id", questionId)
+    .maybeSingle();
+  throwIfError(rowError, "Failed to load question");
+  if (!rowData) return { ok: false, error: "notFound" };
+  const row = rowData as { correction_video_path: string | null };
+
+  try {
+    const { error } = await client
+      .from("questions")
+      .update({
+        correction_video_path: input.storagePath,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", questionId);
+    throwIfError(error, "Failed to store correction video");
+    await writeAuditLog(
+      admin.id,
+      AUDIT_ACTIONS.questionCorrectionVideoUpdated,
+      "question",
+      questionId,
+    );
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+
+  const previousPath = row.correction_video_path ?? null;
+  return { ok: true, previousPath };
+}
+
+export async function commitQuestionCorrectionVideoGdrive(
+  questionId: string,
+  input: { gdriveUrl: string | null },
+): Promise<MutationResult<{ previousPath: string | null }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isSafeRecordId(questionId)) return { ok: false, error: "notFound" };
+
+  const gdriveUrl = input?.gdriveUrl ?? null;
+  if (gdriveUrl !== null) {
+    const trimmed = gdriveUrl.trim();
+    if (trimmed.length === 0) {
+      return { ok: false, error: "validation" };
+    }
+    if (
+      !/^https:\/\/drive\.google\.com\/(file\/d\/[A-Za-z0-9_-]+|open\?id=[A-Za-z0-9_-]+)/.test(
+        trimmed,
+      )
+    ) {
+      return { ok: false, error: "validation" };
+    }
+  }
+
+  const client = getServiceClient();
+  const { data: rowData, error: rowError } = await client
+    .from("questions")
+    .select("correction_video_path")
+    .eq("id", questionId)
+    .maybeSingle();
+  throwIfError(rowError, "Failed to load question");
+  if (!rowData) return { ok: false, error: "notFound" };
+  const row = rowData as { correction_video_path: string | null };
+
+  try {
+    const { error } = await client
+      .from("questions")
+      .update({
+        correction_video_path: gdriveUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", questionId);
+    throwIfError(error, "Failed to store correction video URL");
+    await writeAuditLog(
+      admin.id,
+      AUDIT_ACTIONS.questionCorrectionVideoUpdated,
+      "question",
+      questionId,
+    );
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+
+  const previousPath = row.correction_video_path ?? null;
+  return { ok: true, previousPath };
 }
 
 export async function commitQuestionImage(

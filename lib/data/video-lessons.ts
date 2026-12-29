@@ -2,10 +2,11 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { getActiveStudent } from "@/lib/auth/guards";
+import { getActiveAdmin, getActiveStudent } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getServiceClient, isUuid, throwIfError, toIso } from "@/lib/supabase/data";
-import { createSignedStorageUrl } from "@/lib/supabase/storage";
+import { AUDIT_ACTIONS, type AuditAction, writeAuditLog } from "@/lib/data/audit";
+import { getServiceClient, isUuid, throwIfError, toIso, toIsoRequired } from "@/lib/supabase/data";
+import { createSignedStorageUrl, deleteStorageObjects } from "@/lib/supabase/storage";
 
 export type VideoProgressStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 
@@ -1141,4 +1142,309 @@ export async function getVideoQuizResult(
       };
     }),
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Admin: video management                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type AdminVideo = {
+  id: string;
+  lessonId: string;
+  lessonTitle: string;
+  courseId: string;
+  courseTitle: string;
+  title: string;
+  description: string;
+  videoStoragePath: string | null;
+  videoMimeType: string | null;
+  durationSeconds: number | null;
+  position: number;
+  isActive: boolean;
+  passingScore: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type VideoInput = {
+  title: string;
+  description: string;
+  videoStoragePath: string | null;
+  videoMimeType: string | null;
+  durationSeconds: number | null;
+  position: number;
+  isActive: boolean;
+  passingScore: number;
+};
+
+type AdminVideoRow = {
+  id: string;
+  lesson_id: string;
+  title: string;
+  description: string;
+  video_storage_path: string | null;
+  video_mime_type: string | null;
+  duration_seconds: number | null;
+  position: number;
+  is_active: boolean;
+  passing_score: number;
+  created_at: string;
+  updated_at: string;
+  lessons?: {
+    title: string;
+    course_id: string;
+    courses?: { title: string } | { title: string }[] | null;
+  } | null;
+};
+
+function mapAdminVideo(row: AdminVideoRow): AdminVideo {
+  const lessonRelation = Array.isArray(row.lessons) ? row.lessons[0] : row.lessons;
+  const courseRelation = Array.isArray(lessonRelation?.courses)
+    ? lessonRelation.courses[0]
+    : lessonRelation?.courses;
+  return {
+    id: row.id,
+    lessonId: row.lesson_id,
+    lessonTitle: lessonRelation?.title ?? "",
+    courseId: lessonRelation?.course_id ?? "",
+    courseTitle: courseRelation?.title ?? "",
+    title: row.title,
+    description: row.description,
+    videoStoragePath: row.video_storage_path,
+    videoMimeType: row.video_mime_type,
+    durationSeconds: row.duration_seconds === null ? null : Number(row.duration_seconds),
+    position: Number(row.position),
+    isActive: row.is_active === true,
+    passingScore: Number(row.passing_score ?? 70),
+    createdAt: toIsoRequired(row.created_at),
+    updatedAt: toIsoRequired(row.updated_at),
+  };
+}
+
+const VIDEO_SELECT = `id, lesson_id, title, description, video_storage_path, video_mime_type,
+  duration_seconds, position, is_active, passing_score, created_at, updated_at,
+  lessons(title, course_id, courses(title))`;
+
+/**
+ * All videos with their lesson/course context, ordered for admin display.
+ */
+export async function listAdminVideos(): Promise<AdminVideo[]> {
+  const admin = await getActiveAdmin();
+  if (!admin) throw new Error("Unauthorized");
+  const client = getServiceClient();
+  const { data, error } = await client
+    .from("videos")
+    .select(VIDEO_SELECT)
+    .order("lesson_id", { ascending: true })
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+  throwIfError(error, "Failed to load videos");
+  return ((data ?? []) as unknown as AdminVideoRow[]).map(mapAdminVideo);
+}
+
+/**
+ * A single video with lesson/course context and its question count.
+ */
+export async function getVideoDetail(videoId: string): Promise<AdminVideo | null> {
+  if (!isUuid(videoId)) return null;
+  const admin = await getActiveAdmin();
+  if (!admin) throw new Error("Unauthorized");
+  const client = getServiceClient();
+  const { data, error } = await client
+    .from("videos")
+    .select(VIDEO_SELECT)
+    .eq("id", videoId)
+    .maybeSingle();
+  throwIfError(error, "Failed to load video");
+  if (!data) return null;
+  return mapAdminVideo(data as unknown as AdminVideoRow);
+}
+
+export type VideoMutationResult<T = undefined> =
+  | ({ ok: true } & (T extends undefined ? Record<never, never> : T))
+  | { ok: false, error: "unauthorized" | "notFound" | "validation" | "unexpected" };
+
+export async function createVideo(
+  lessonId: string,
+  input: VideoInput,
+): Promise<VideoMutationResult<{ id: string }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuid(lessonId)) return { ok: false, error: "notFound" };
+  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 160) : "";
+  const description = typeof input?.description === "string" ? input.description.trim().slice(0, 2000) : "";
+  if (title.length < 2) return { ok: false, error: "validation" };
+  const position = Number.isFinite(Number(input?.position)) && Number(input.position) >= 0 ? Math.floor(Number(input.position)) : 0;
+  const passingScore = Number.isFinite(Number(input?.passingScore)) && Number(input.passingScore) >= 0 && Number(input.passingScore) <= 100 ? Math.floor(Number(input.passingScore)) : 70;
+  const durationSeconds =
+    input.durationSeconds !== undefined && input.durationSeconds !== null && Number(input.durationSeconds) > 0
+      ? Math.floor(Number(input.durationSeconds))
+      : null;
+
+  const client = getServiceClient();
+  const { data: lessonRow, error: lessonError } = await client
+    .from("lessons")
+    .select("id, course_id")
+    .eq("id", lessonId)
+    .maybeSingle();
+  throwIfError(lessonError, "Failed to load lesson");
+  if (!lessonRow) return { ok: false, error: "notFound" };
+
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  try {
+    const { error } = await client.from("videos").insert({
+      id,
+      lesson_id: lessonId,
+      title,
+      description,
+      video_storage_path: input.videoStoragePath ?? null,
+      video_mime_type: input.videoMimeType ?? null,
+      duration_seconds: durationSeconds,
+      position,
+      is_active: input.isActive === true,
+      passing_score: passingScore,
+      created_at: now,
+      updated_at: now,
+    });
+    throwIfError(error, "Failed to create video");
+    await writeVideoAudit(admin.id, AUDIT_ACTIONS.videoCreated, "video", id);
+    return { ok: true, id };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
+export async function updateVideo(
+  videoId: string,
+  input: VideoInput,
+): Promise<VideoMutationResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuid(videoId)) return { ok: false, error: "notFound" };
+  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 160) : "";
+  if (title.length < 2) return { ok: false, error: "validation" };
+  const position = Number.isFinite(Number(input?.position)) && Number(input.position) >= 0 ? Math.floor(Number(input.position)) : 0;
+  const passingScore = Number.isFinite(Number(input?.passingScore)) && Number(input.passingScore) >= 0 && Number(input.passingScore) <= 100 ? Math.floor(Number(input.passingScore)) : 70;
+  const durationSeconds =
+    input.durationSeconds !== undefined && input.durationSeconds !== null && Number(input.durationSeconds) > 0
+      ? Math.floor(Number(input.durationSeconds))
+      : null;
+
+  const client = getServiceClient();
+  const { data: existing, error: existingError } = await client
+    .from("videos")
+    .select("id, video_storage_path")
+    .eq("id", videoId)
+    .maybeSingle();
+  throwIfError(existingError, "Failed to load video");
+  if (!existing) return { ok: false, error: "notFound" };
+  const row = existing as { id: string; video_storage_path: string | null };
+
+  const previousStoragePath = row.video_storage_path;
+  const nextStoragePath =
+    input.videoStoragePath === undefined ? previousStoragePath : (input.videoStoragePath ?? null);
+
+  try {
+    const { error } = await client
+      .from("videos")
+      .update({
+        title,
+        description: typeof input.description === "string" ? input.description.trim().slice(0, 2000) : "",
+        video_storage_path: nextStoragePath,
+        video_mime_type: input.videoMimeType === undefined ? null : (input.videoMimeType ?? null),
+        duration_seconds: durationSeconds,
+        position,
+        is_active: input.isActive === true,
+        passing_score: passingScore,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", videoId);
+    throwIfError(error, "Failed to update video");
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+
+  if (previousStoragePath && previousStoragePath !== nextStoragePath) {
+    await deleteStorageObjects([previousStoragePath]).catch(() => undefined);
+  }
+  return { ok: true };
+}
+
+export async function deleteVideo(videoId: string): Promise<VideoMutationResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuid(videoId)) return { ok: false, error: "notFound" };
+  const client = getServiceClient();
+  const { data: existing, error: existingError } = await client
+    .from("videos")
+    .select("id, video_storage_path")
+    .eq("id", videoId)
+    .maybeSingle();
+  throwIfError(existingError, "Failed to load video");
+  if (!existing) return { ok: false, error: "notFound" };
+  const row = existing as { id: string; video_storage_path: string | null };
+  try {
+    const { error } = await client.from("videos").delete().eq("id", videoId);
+    throwIfError(error, "Failed to delete video");
+    await writeVideoAudit(admin.id, AUDIT_ACTIONS.videoDeleted, "video", videoId);
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+  if (row.video_storage_path) {
+    await deleteStorageObjects([row.video_storage_path]).catch(() => undefined);
+  }
+  return { ok: true };
+}
+
+export type ReorderVideosResult = { ok: true } | { ok: false, error: "unauthorized" | "notFound" | "validation" | "unexpected" };
+
+export async function reorderVideos(
+  lessonId: string,
+  orderedVideoIds: string[],
+): Promise<ReorderVideosResult> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuid(lessonId)) return { ok: false, error: "notFound" };
+  if (!Array.isArray(orderedVideoIds) || orderedVideoIds.some((id) => !isUuid(id))) {
+    return { ok: false, error: "validation" };
+  }
+  const client = getServiceClient();
+  const { data: lessonRow, error: lessonError } = await client
+    .from("lessons")
+    .select("id")
+    .eq("id", lessonId)
+    .maybeSingle();
+  throwIfError(lessonError, "Failed to load lesson");
+  if (!lessonRow) return { ok: false, error: "notFound" };
+
+  const now = new Date().toISOString();
+  try {
+    const updates = orderedVideoIds.map((videoId, index) =>
+      client
+        .from("videos")
+        .update({ position: index, updated_at: now })
+        .eq("id", videoId)
+        .eq("lesson_id", lessonId),
+    );
+    const results = await Promise.all(updates);
+    const failed = results.find((result) => result.error);
+    if (failed) throw failed.error;
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
+async function writeVideoAudit(
+  actorId: string,
+  action: AuditAction,
+  entityType: string,
+  entityId: string,
+): Promise<void> {
+  try {
+    await writeAuditLog(actorId, action, entityType, entityId);
+  } catch {
+    // Audit logging must never break the committed mutation.
+  }
 }

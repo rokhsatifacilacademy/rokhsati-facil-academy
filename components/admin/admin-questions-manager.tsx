@@ -25,6 +25,7 @@ import {
   deleteQuestionAction,
   removeQuestionImageAction,
   updateQuestionAction,
+  updateQuestionCorrectionVideoGdriveAction,
 } from "@/app/actions/admin-content";
 import {
   AlertDialog,
@@ -80,6 +81,7 @@ type FormState = {
   difficulty: QuestionDifficulty;
   lessonId: string;
   isPublished: boolean;
+  correctionVideoUrl: string;
 };
 
 const EMPTY_FORM: FormState = {
@@ -97,6 +99,7 @@ const EMPTY_FORM: FormState = {
   difficulty: "medium",
   lessonId: "",
   isPublished: false,
+  correctionVideoUrl: "",
 };
 
 const DIFFICULTIES: QuestionDifficulty[] = ["easy", "medium", "hard"];
@@ -133,6 +136,9 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
   const [imageUploading, setImageUploading] = React.useState(false);
   const [imageRemoving, setImageRemoving] = React.useState(false);
   const imageInputRef = React.useRef<HTMLInputElement>(null);
+
+  const [correctionVideoUrl, setCorrectionVideoUrl] = React.useState<string | null>(null);
+  const [correctionVideoSaving, setCorrectionVideoSaving] = React.useState(false);
 
   const [deleteTarget, setDeleteTarget] = React.useState<AdminQuestion | null>(null);
   const [deleting, setDeleting] = React.useState(false);
@@ -203,9 +209,11 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
       difficulty: item.difficulty,
       lessonId: item.lessonId ?? "",
       isPublished: item.isPublished,
+      correctionVideoUrl: item.correctionVideoUrl ?? "",
     });
     setFormError(null);
     resetImageState(item.imageUrl);
+    setCorrectionVideoUrl(item.correctionVideoUrl ?? null);
     setFormOpen(true);
   };
 
@@ -313,6 +321,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
       lessonId: form.lessonId || null,
       isPublished: form.isPublished,
     };
+    const nextCorrectionVideoUrl = form.correctionVideoUrl.trim() || null;
 
     setSaving(true);
     void (async () => {
@@ -324,6 +333,20 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
           setFormError(t(actionErrorKey(result.error) as never));
           return;
         }
+
+        // Save the Google Drive correction video URL (only for existing questions).
+        const questionId = editing ? editing.id : (result as { id?: string }).id;
+        if (questionId) {
+          const cvResult = await updateQuestionCorrectionVideoGdriveAction(
+            questionId,
+            nextCorrectionVideoUrl,
+          );
+          if (!cvResult.ok) {
+            setFormError(t(actionErrorKey(cvResult.error) as never));
+            return;
+          }
+        }
+
         toast.success(t(editing ? "questions.form.saved" : "questions.form.created"));
         setFormOpen(false);
         router.refresh();
@@ -1064,6 +1087,172 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
               ) : (
                 <p className="text-caption text-muted-foreground">
                   {t("questions.image.saveFirst")}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3.5">
+              <p className="text-small font-semibold text-foreground">
+                {t("questions.correctionVideo.title")}
+              </p>
+              {editing ? (
+                <>
+                  <p className="text-caption text-muted-foreground">
+                    {t("questions.correctionVideo.description")}
+                  </p>
+                  {correctionVideoUrl ? (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <span className="block truncate max-w-xs text-small text-muted-foreground">
+                        {correctionVideoUrl}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        <Input
+                          value={form.correctionVideoUrl}
+                          onChange={(event) =>
+                            setForm((current) => ({
+                              ...current,
+                              correctionVideoUrl: event.target.value,
+                            }))
+                          }
+                          placeholder={t("questions.correctionVideo.placeholder")}
+                          maxLength={500}
+                          disabled={saving || correctionVideoSaving}
+                          className="flex-1"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={form.correctionVideoUrl.trim() === correctionVideoUrl ? "outline" : "default"}
+                          onClick={async () => {
+                            setCorrectionVideoSaving(true);
+                            try {
+                              const result = await updateQuestionCorrectionVideoGdriveAction(
+                                editing!.id,
+                                form.correctionVideoUrl.trim() || null,
+                              );
+                              if (!result.ok) {
+                                setFormError(t(actionErrorKey(result.error) as never));
+                                return;
+                              }
+                              setCorrectionVideoUrl(form.correctionVideoUrl.trim() || null);
+                              toast.success(t("questions.correctionVideo.saved"));
+                            } catch {
+                              toast.error(t("questions.errors.unexpected"));
+                            } finally {
+                              setCorrectionVideoSaving(false);
+                            }
+                          }}
+                          disabled={saving || correctionVideoSaving}
+                        >
+                          {correctionVideoSaving ? (
+                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Save className="size-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {correctionVideoSaving
+                              ? t("common.saving")
+                              : t("questions.correctionVideo.save")}
+                          </span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive-outline"
+                          onClick={async () => {
+                            setCorrectionVideoSaving(true);
+                            try {
+                              const result = await updateQuestionCorrectionVideoGdriveAction(
+                                editing!.id,
+                                null,
+                              );
+                              if (!result.ok) {
+                                setFormError(t(actionErrorKey(result.error) as never));
+                                return;
+                              }
+                              setForm((current) => ({
+                                ...current,
+                                correctionVideoUrl: "",
+                              }));
+                              setCorrectionVideoUrl(null);
+                              toast.success(t("questions.correctionVideo.removed"));
+                            } catch {
+                              toast.error(t("questions.errors.unexpected"));
+                            } finally {
+                              setCorrectionVideoSaving(false);
+                            }
+                          }}
+                          disabled={saving || correctionVideoSaving}
+                        >
+                          {correctionVideoSaving ? (
+                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          )}
+                          <span>{t("questions.correctionVideo.remove")}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Input
+                        value={form.correctionVideoUrl}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            correctionVideoUrl: event.target.value,
+                          }))
+                        }
+                        placeholder={t("questions.correctionVideo.placeholder")}
+                        maxLength={500}
+                        disabled={saving || correctionVideoSaving}
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="default"
+                        onClick={async () => {
+                          setCorrectionVideoSaving(true);
+                          try {
+                            const result = await updateQuestionCorrectionVideoGdriveAction(
+                              editing!.id,
+                              form.correctionVideoUrl.trim() || null,
+                            );
+                            if (!result.ok) {
+                              setFormError(t(actionErrorKey(result.error) as never));
+                              return;
+                            }
+                            setCorrectionVideoUrl(form.correctionVideoUrl.trim() || null);
+                            toast.success(t("questions.correctionVideo.saved"));
+                          } catch {
+                            toast.error(t("questions.errors.unexpected"));
+                          } finally {
+                            setCorrectionVideoSaving(false);
+                          }
+                        }}
+                        disabled={saving || correctionVideoSaving || !form.correctionVideoUrl.trim()}
+                      >
+                        {correctionVideoSaving ? (
+                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Save className="size-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {correctionVideoSaving
+                            ? t("common.saving")
+                            : t("questions.correctionVideo.save")}
+                        </span>
+                      </Button>
+                    </div>
+                  )}
+                  <span className="text-caption text-muted-foreground">
+                    {t("questions.correctionVideo.hint")}
+                  </span>
+                </>
+              ) : (
+                <p className="text-caption text-muted-foreground">
+                  {t("questions.correctionVideo.saveFirst")}
                 </p>
               )}
             </div>
