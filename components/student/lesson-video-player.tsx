@@ -13,6 +13,7 @@ type ProgressSnapshot = {
   watchedSeconds: number;
   completed: boolean;
   progressPercent: number;
+  lastPosition?: number;
 };
 
 type LessonVideoPlayerProps = {

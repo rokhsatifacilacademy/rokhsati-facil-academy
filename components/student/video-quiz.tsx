@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, CheckCircle2, CircleAlert, LoaderCircle, PlayCircle, RotateCcw, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleAlert,
+  LoaderCircle,
+  PlayCircle,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -81,7 +89,7 @@ export function VideoQuiz({
   const [feedback, setFeedback] = React.useState<Record<string, QuestionFeedback>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
-  const loadError = t("videoQuiz.errors.loadError");
+  const loadError = t("errors.loadError");
 
   React.useEffect(() => {
     if (!videoId) {
@@ -133,20 +141,25 @@ export function VideoQuiz({
 
     const selectedOption = question.answers.find((option) => option.id === optionId);
     try {
-      const response = await fetch(
-        `/api/videos/${encodeURIComponent(videoId)}/quiz/answer`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ questionId: question.id, selectedAnswerId: optionId }),
-        },
-      );
+      const response = await fetch(`/api/videos/${encodeURIComponent(videoId)}/quiz/answer`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questionId: question.id, selectedAnswerId: optionId }),
+      });
       const payload = (await response.json()) as
-        | { ok: true; isCorrect: boolean; correctAnswerId: string; correctAnswerText: string; explanation: string; correctionVideoUrl: string | null; selectedAnswerText: string }
+        | {
+            ok: true;
+            isCorrect: boolean;
+            correctAnswerId: string;
+            correctAnswerText: string;
+            explanation: string;
+            correctionVideoUrl: string | null;
+            selectedAnswerText: string;
+          }
         | { ok: false; error: string };
       if (!response.ok || !payload.ok) {
-        setError(t("videoQuiz.errors.unexpected"));
+        setError(t("errors.unexpected"));
         setValidating(null);
         return;
       }
@@ -165,7 +178,7 @@ export function VideoQuiz({
         },
       }));
     } catch {
-      setError(t("videoQuiz.errors.unexpected"));
+      setError(t("errors.unexpected"));
     } finally {
       setValidating(null);
     }
@@ -202,34 +215,31 @@ export function VideoQuiz({
       if (selected) answers[q.id] = selected;
     }
     if (Object.keys(answers).length !== questions.length) {
-      setError(t("videoQuiz.errors.incomplete"));
+      setError(t("errors.incomplete"));
       return;
     }
     setSubmitting(true);
     setError(null);
     try {
-      const response = await fetch(
-        `/api/videos/${encodeURIComponent(videoId)}/quiz/submit`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answers }),
-        },
-      );
+      const response = await fetch(`/api/videos/${encodeURIComponent(videoId)}/quiz/submit`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers }),
+      });
       const payload = (await response.json()) as QuizSubmitResponse | { ok: false; error: string };
       if (!response.ok || !payload.ok) {
         setError(
           payload && !payload.ok && payload.error === "unauthorized"
-            ? t("videoQuiz.errors.unauthorized")
-            : t("videoQuiz.errors.submitError"),
+            ? t("errors.unauthorized")
+            : t("errors.submitError"),
         );
         return;
       }
       setResult(payload);
       onComplete?.(payload);
     } catch {
-      setError(t("videoQuiz.errors.submitError"));
+      setError(t("errors.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -247,7 +257,7 @@ export function VideoQuiz({
     return (
       <div className="flex items-center justify-center gap-2 rounded-2xl border border-border/70 bg-surface p-8 text-small text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-        <span>{t("videoQuiz.loading")}</span>
+        <span>{t("loading")}</span>
       </div>
     );
   }
@@ -272,8 +282,8 @@ export function VideoQuiz({
   if (result) {
     return (
       <section
-        aria-label={t("videoQuiz.resultTitle")}
-        className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm"
+        aria-label={t("resultTitle")}
+        className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-8"
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <span
@@ -289,41 +299,47 @@ export function VideoQuiz({
             )}
           </span>
           <h2 className="text-h2 font-semibold text-foreground">
-            {result.passed ? t("videoQuiz.passedTitle") : t("videoQuiz.failedTitle")}
+            {result.passed ? t("passedTitle") : t("failedTitle")}
           </h2>
           <p className="text-body text-muted-foreground">
-            {t("videoQuiz.scoreLabel")} <span className="font-semibold text-foreground">
+            {t("scoreLabel")}{" "}
+            <span className="font-semibold text-foreground">
               {result.score} / {result.totalQuestions}
             </span>
             {" ("}
-            {result.percent}%
-            {")"}
+            {result.percent}%{")"}
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-body font-semibold text-foreground">{t("videoQuiz.reviewTitle")}</h3>
+          <h3 className="text-body font-semibold text-foreground">{t("reviewTitle")}</h3>
           <div className="flex flex-col gap-2">
             {result.answers.map((item, index) => (
               <div
                 key={item.questionId}
-                className="flex flex-col gap-2 rounded-xl border p-4 sm:p-5"
                 className={cn(
                   "flex flex-col gap-2 rounded-xl border p-4 sm:p-5",
-                  item.isCorrect ? "border-success/40 bg-success-soft/40" : "border-destructive/40 bg-destructive-soft/40",
+                  item.isCorrect
+                    ? "border-success/40 bg-success-soft/40"
+                    : "border-destructive/40 bg-destructive-soft/40",
                 )}
               >
                 <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground">
-                  <span>{t("videoQuiz.reviewOf", { c: index + 1, t: result.answers.length })}</span>
-                  <span className={cn("font-semibold", item.isCorrect ? "text-success" : "text-destructive")}>
-                    {item.isCorrect ? t("videoQuiz.correct") : t("videoQuiz.incorrect")}
+                  <span>{t("reviewOf", { c: index + 1, t: result.answers.length })}</span>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      item.isCorrect ? "text-success" : "text-destructive",
+                    )}
+                  >
+                    {item.isCorrect ? t("correct") : t("incorrect")}
                   </span>
                 </div>
                 <p className="text-body font-medium text-foreground">{item.questionText}</p>
                 <div className="flex flex-col gap-2 text-small">
                   <div className="rounded-lg border px-4 py-3">
                     <span className="text-caption font-medium text-muted-foreground">
-                      {t("videoQuiz.yourAnswer")}:
+                      {t("yourAnswer")}:
                     </span>{" "}
                     <span className={cn("font-medium", !item.isCorrect ? "text-destructive" : "")}>
                       {item.selectedAnswerText}
@@ -332,14 +348,14 @@ export function VideoQuiz({
                   {!item.isCorrect && (
                     <div className="rounded-lg border border-success/40 bg-success-soft/60 px-4 py-3 text-foreground">
                       <span className="text-caption font-medium text-muted-foreground">
-                        {t("videoQuiz.correctAnswer")}:
+                        {t("correctAnswer")}:
                       </span>{" "}
                       {item.correctAnswerText}
                     </div>
                   )}
                   {item.explanation && (
                     <div className="rounded-lg border border-border bg-surface p-4 text-small text-muted-foreground">
-                      <p className="font-semibold text-foreground mb-1">{t("videoQuiz.explanation")}</p>
+                      <p className="mb-1 font-semibold text-foreground">{t("explanation")}</p>
                       <p>{item.explanation}</p>
                     </div>
                   )}
@@ -347,7 +363,7 @@ export function VideoQuiz({
                     <div className="mt-3 flex flex-col gap-2">
                       <p className="flex items-center gap-1.5 text-caption font-semibold text-primary">
                         <PlayCircle className="size-4" aria-hidden="true" />
-                        {t("videoQuiz.correctionVideo")}
+                        {t("correctionVideo")}
                       </p>
                       <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
                         <video
@@ -356,7 +372,7 @@ export function VideoQuiz({
                           autoPlay
                           src={item.correctionVideoUrl}
                           className="size-full object-contain"
-                          aria-label={t("videoQuiz.correctionVideo")}
+                          aria-label={t("correctionVideo")}
                         />
                       </div>
                     </div>
@@ -370,16 +386,16 @@ export function VideoQuiz({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4 sm:justify-end">
           <Button type="button" variant="outline" onClick={handleRetryQuiz}>
             <RotateCcw className="size-4" aria-hidden="true" />
-            <span>{t("videoQuiz.retry")}</span>
+            <span>{t("retry")}</span>
           </Button>
           {result.passed && nextLessonHref ? (
             <Link href={nextLessonHref} className={buttonVariants({ size: "default" })}>
-              <span>{t("videoQuiz.nextVideo")}</span>
+              <span>{t("nextVideo")}</span>
               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
             </Link>
           ) : hasNextVideo && nextVideoHref ? (
             <Link href={nextVideoHref} className={buttonVariants({ size: "default" })}>
-              <span>{t("videoQuiz.nextVideo")}</span>
+              <span>{t("nextVideo")}</span>
               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
             </Link>
           ) : null}
@@ -389,21 +405,23 @@ export function VideoQuiz({
   }
 
   // ---------------- Question screen ----------------
-  const progressValue = questions.length ? Math.round(((currentIndex + 1) / questions.length) * 100) : 0;
+  const progressValue = questions.length
+    ? Math.round(((currentIndex + 1) / questions.length) * 100)
+    : 0;
 
   return (
     <section
-      aria-label={`${t("videoQuiz.title")}: ${videoTitle}`}
-      className="flex min-w-0 flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:gap-6 sm:p-8 shadow-sm"
+      aria-label={`${t("title")}: ${videoTitle}`}
+      className="flex min-w-0 flex-col gap-5 overflow-hidden rounded-2xl border border-border bg-surface p-4 shadow-sm sm:gap-6 sm:p-8"
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-h3 font-semibold text-foreground">{t("videoQuiz.title")}</h2>
+          <h2 className="text-h3 font-semibold text-foreground">{t("title")}</h2>
           <span className="text-caption font-semibold text-muted-foreground">
-            {t("videoQuiz.questionOf", { c: currentIndex + 1, t: questions.length })}
+            {t("questionOf", { c: currentIndex + 1, t: questions.length })}
           </span>
         </div>
-        <Progress value={progressValue} aria-label={t("videoQuiz.title")} className="h-1.5" />
+        <Progress value={progressValue} aria-label={t("title")} className="h-1.5" />
       </div>
 
       {currentFeedback ? (
@@ -412,8 +430,8 @@ export function VideoQuiz({
             className={cn(
               "flex items-center gap-2",
               currentFeedback.isCorrect
-                ? "text-success border-success/40 bg-success-soft/40"
-                : "text-destructive border-destructive/40 bg-destructive-soft/40",
+                ? "border-success/40 bg-success-soft/40 text-success"
+                : "border-destructive/40 bg-destructive-soft/40 text-destructive",
             )}
           >
             {currentFeedback.isCorrect ? (
@@ -422,30 +440,32 @@ export function VideoQuiz({
               <XCircle className="size-5" aria-hidden="true" />
             )}
             <span className="font-semibold">
-              {currentFeedback.isCorrect ? t("videoQuiz.answerCorrect") : t("videoQuiz.answerIncorrect")}
+              {currentFeedback.isCorrect ? t("answerCorrect") : t("answerIncorrect")}
             </span>
           </div>
           <p className="text-body font-medium text-foreground">{currentFeedback.questionText}</p>
           <div className="flex flex-col gap-2 text-small">
             <div className="rounded-lg border px-4 py-3">
               <span className="text-caption font-medium text-muted-foreground">
-                {t("videoQuiz.yourAnswer")}:
+                {t("yourAnswer")}:
               </span>{" "}
-              <span className={cn("font-medium", !currentFeedback.isCorrect ? "text-destructive" : "")}>
+              <span
+                className={cn("font-medium", !currentFeedback.isCorrect ? "text-destructive" : "")}
+              >
                 {currentFeedback.selectedAnswerText}
               </span>
             </div>
             {!currentFeedback.isCorrect && (
               <div className="rounded-lg border border-success/40 bg-success-soft/60 px-4 py-3 text-foreground">
                 <span className="text-caption font-medium text-muted-foreground">
-                  {t("videoQuiz.correctAnswer")}:
+                  {t("correctAnswer")}:
                 </span>{" "}
                 {currentFeedback.correctAnswerText}
               </div>
             )}
             {currentFeedback.explanation && (
               <div className="rounded-lg border border-border bg-surface p-4 text-small text-muted-foreground">
-                <p className="font-semibold text-foreground mb-1">{t("videoQuiz.explanation")}</p>
+                <p className="mb-1 font-semibold text-foreground">{t("explanation")}</p>
                 <p>{currentFeedback.explanation}</p>
               </div>
             )}
@@ -453,7 +473,7 @@ export function VideoQuiz({
               <div className="mt-3 flex flex-col gap-2">
                 <p className="flex items-center gap-1.5 text-caption font-semibold text-primary">
                   <PlayCircle className="size-4" aria-hidden="true" />
-                  {t("videoQuiz.correctionVideo")}
+                  {t("correctionVideo")}
                 </p>
                 <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
                   <video
@@ -462,7 +482,7 @@ export function VideoQuiz({
                     autoPlay
                     src={currentFeedback.correctionVideoUrl}
                     className="size-full object-contain"
-                    aria-label={t("videoQuiz.correctionVideo")}
+                    aria-label={t("correctionVideo")}
                   />
                 </div>
               </div>
@@ -476,9 +496,7 @@ export function VideoQuiz({
               onClick={() => handleContinue()}
               disabled={validating !== null}
             >
-              {!currentFeedback.isCorrect
-                ? t("videoQuiz.retryQuestion")
-                : t("videoQuiz.continueNext")}
+              {!currentFeedback.isCorrect ? t("retryQuestion") : t("continueNext")}
             </Button>
             {isLast ? (
               <Button
@@ -490,11 +508,11 @@ export function VideoQuiz({
                 {submitting ? (
                   <>
                     <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                    <span>{t("videoQuiz.validating")}</span>
+                    <span>{t("validating")}</span>
                   </>
                 ) : (
                   <>
-                    <span>{t("videoQuiz.finish")}</span>
+                    <span>{t("finish")}</span>
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   </>
                 )}
@@ -504,7 +522,7 @@ export function VideoQuiz({
         </div>
       ) : (
         <>
-          <p className="text-body-lg font-medium text-foreground leading-relaxed">
+          <p className="text-body-lg leading-relaxed font-medium text-foreground">
             {question.questionText}
           </p>
 
@@ -521,11 +539,11 @@ export function VideoQuiz({
                   onClick={() => void handleSelectOption(answer.id)}
                   disabled={validating === question.id || answeringDisabled()}
                   className={cn(
-                    "flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-start transition-all duration-150 cursor-pointer select-none",
+                    "flex w-full cursor-pointer items-center gap-4 rounded-xl border px-4 py-3.5 text-start transition-all duration-150 select-none",
                     isSelected
-                      ? "border-primary bg-primary/5 ring-1 ring-primary/20 text-foreground"
-                      : "border-border bg-background hover:border-border/80 hover:bg-muted/40 text-foreground",
-                    validating === question.id ? "opacity-70 pointer-events-none" : "",
+                      ? "border-primary bg-primary/5 text-foreground ring-1 ring-primary/20"
+                      : "border-border bg-background text-foreground hover:border-border/80 hover:bg-muted/40",
+                    validating === question.id ? "pointer-events-none opacity-70" : "",
                   )}
                 >
                   <span
@@ -553,7 +571,7 @@ export function VideoQuiz({
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
               className="w-full justify-center sm:w-auto"
             >
-              {t("videoQuiz.previous")}
+              {t("previous")}
             </Button>
 
             <Button
@@ -565,16 +583,16 @@ export function VideoQuiz({
               {validating !== null ? (
                 <>
                   <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  <span>{t("videoQuiz.validating")}</span>
+                  <span>{t("validating")}</span>
                 </>
               ) : isLast ? (
                 <>
-                  <span className="truncate">{t("videoQuiz.finish")}</span>
+                  <span className="truncate">{t("finish")}</span>
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                 </>
               ) : (
                 <>
-                  <span>{t("videoQuiz.next")}</span>
+                  <span>{t("next")}</span>
                   <ArrowRight className="flip-in-rtl size-4 shrink-0" aria-hidden="true" />
                 </>
               )}
