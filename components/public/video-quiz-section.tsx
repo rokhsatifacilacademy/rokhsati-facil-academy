@@ -12,6 +12,12 @@ import {
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -156,9 +162,18 @@ export function VideoQuizSection({
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
   const [reviewIndex, setReviewIndex] = React.useState(0);
+  const [videoPopupOpen, setVideoPopupOpen] = React.useState(false);
 
   const reviewed = result ? result.answers[reviewIndex] : null;
   const autoPlayCorrectionUrl = reviewed && !reviewed.isCorrect && reviewed.correctionVideoUrl ? reviewed.correctionVideoUrl : null;
+
+  React.useEffect(() => {
+    if (autoPlayCorrectionUrl) {
+      setVideoPopupOpen(true);
+    } else {
+      setVideoPopupOpen(false);
+    }
+  }, [autoPlayCorrectionUrl, reviewIndex]);
 
   const questionsEndpoint = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}/questions`
@@ -365,38 +380,51 @@ export function VideoQuizSection({
 
             {!reviewed.isCorrect && reviewed.correctionVideoUrl ? (
               <div className="mt-2 flex flex-col gap-2">
-                <p className="flex items-center gap-1.5 text-caption font-semibold text-primary">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVideoPopupOpen(true)}
+                  className="w-fit gap-2 text-primary"
+                >
                   <PlayCircle className="size-4" aria-hidden="true" />
-                  <span>Vidéo de correction</span>
-                </p>
-                <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
-                  {reviewed.correctionVideoUrl.includes("drive.google.com") ? (
-                    <iframe
-                      key={reviewed.questionId}
-                      src={
-                        reviewed.correctionVideoUrl === autoPlayCorrectionUrl
-                          ? reviewed.correctionVideoUrl.includes("?")
-                            ? reviewed.correctionVideoUrl + "&autoplay=1"
-                            : reviewed.correctionVideoUrl + "?autoplay=1"
-                          : reviewed.correctionVideoUrl
-                      }
-                      title="Vidéo de correction"
-                      allow="autoplay; fullscreen; picture-in-picture"
-                      allowFullScreen
-                      className="size-full border-0"
-                    />
-                  ) : (
-                    <video
-                      key={reviewed.questionId}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      autoPlay={reviewed.correctionVideoUrl === autoPlayCorrectionUrl}
-                      src={reviewed.correctionVideoUrl}
-                      className="size-full object-contain"
-                    />
-                  )}
-                </div>
+                  <span>{c.correctionVideo}</span>
+                </Button>
+                <Dialog open={videoPopupOpen} onOpenChange={setVideoPopupOpen}>
+                  <DialogContent className="max-w-3xl gap-3 p-4 sm:p-6">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2 text-h3">
+                        <PlayCircle className="size-5 text-primary" aria-hidden="true" />
+                        <span>{c.correctionVideo}</span>
+                      </DialogTitle>
+                    </DialogHeader>
+                    <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
+                      {reviewed.correctionVideoUrl.includes("drive.google.com") ? (
+                        <iframe
+                          key={reviewed.questionId}
+                          src={
+                            reviewed.correctionVideoUrl.includes("?")
+                              ? `${reviewed.correctionVideoUrl}&autoplay=1`
+                              : `${reviewed.correctionVideoUrl}?autoplay=1`
+                          }
+                          title={c.correctionVideo}
+                          allow="autoplay; fullscreen; picture-in-picture"
+                          allowFullScreen
+                          className="size-full border-0"
+                        />
+                      ) : (
+                        <video
+                          key={reviewed.questionId}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          autoPlay
+                          src={reviewed.correctionVideoUrl}
+                          className="size-full object-contain"
+                        />
+                      )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             ) : !reviewed.isCorrect && reviewed.explanation ? (
               <div className="rounded-lg border border-border bg-surface p-4 text-small text-muted-foreground">
