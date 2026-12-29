@@ -1,5 +1,5 @@
 import { apiError, apiOk, isSameOriginRequest } from "@/lib/http/api";
-import { isSafeId } from "@/lib/data/academy";
+import { isSafeRecordId } from "@/lib/data/academy";
 import { updateQuestionCorrectionVideoGdriveAction } from "@/app/actions/admin-content";
 
 export const maxDuration = 15;
@@ -8,13 +8,10 @@ export const maxDuration = 15;
  * POST /api/admin/questions/{questionId}/correction-video/gdrive
  * Admin-only: set or clear a Google Drive correction video URL for a question.
  */
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ questionId: string }> },
-) {
+export async function POST(request: Request, context: { params: Promise<{ questionId: string }> }) {
   try {
     const { questionId } = await context.params;
-    if (!isSafeId(questionId)) {
+    if (!isSafeRecordId(questionId)) {
       return apiError(404, "notFound");
     }
     if (!isSameOriginRequest(request)) {
@@ -28,8 +25,7 @@ export async function POST(
       return apiError(400, "invalidBody");
     }
 
-    const gdriveUrl =
-      typeof body?.gdriveUrl === "string" ? body.gdriveUrl.trim() || null : null;
+    const gdriveUrl = typeof body?.gdriveUrl === "string" ? body.gdriveUrl.trim() || null : null;
 
     const result = await updateQuestionCorrectionVideoGdriveAction(questionId, gdriveUrl);
     if (!result.ok) {
@@ -55,7 +51,7 @@ export async function DELETE(
 ) {
   try {
     const { questionId } = await context.params;
-    if (!isSafeId(questionId)) {
+    if (!isSafeRecordId(questionId)) {
       return apiError(404, "notFound");
     }
 

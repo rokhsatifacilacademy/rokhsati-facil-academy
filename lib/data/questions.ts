@@ -64,7 +64,7 @@ export type QuestionInput = {
 
 export type QuestionBulkResult =
   | { ok: true; imported: number; skipped: number }
-  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
+  | { ok: false; error: "unauthorized" | "validation" | "unexpected" };
 
 const DIFFICULTIES: QuestionDifficulty[] = ["easy", "medium", "hard"];
 
@@ -81,9 +81,7 @@ function isSafeImageValue(value: string) {
   if (!value) return true;
   if (/^https:\/\/[^\s]+$/i.test(value) && value.length <= 900) return true;
   return (
-    /^question-images\/[A-Za-z0-9._-]+$/.test(value) &&
-    !value.includes("..") &&
-    value.length <= 200
+    /^question-images\/[A-Za-z0-9._-]+$/.test(value) && !value.includes("..") && value.length <= 200
   );
 }
 
@@ -99,7 +97,9 @@ function validateQuestionInput(input: QuestionInput) {
   const explanationSpanish = clean(input?.explanationSpanish, 2000);
   const category = clean(input?.category, 80);
   const questionType: QuestionType = input?.questionType === "multiple" ? "multiple" : "single";
-  const difficulty: QuestionDifficulty = DIFFICULTIES.includes(input?.difficulty as QuestionDifficulty)
+  const difficulty: QuestionDifficulty = DIFFICULTIES.includes(
+    input?.difficulty as QuestionDifficulty,
+  )
     ? (input.difficulty as QuestionDifficulty)
     : "medium";
   const rawLesson = input?.lessonId;
@@ -298,7 +298,9 @@ export async function listAdminQuestions(filters?: {
   if (query) {
     rows = rows.filter((row) =>
       [row.prompt, row.category, row.explanation_darija].some((value) =>
-        String(value ?? "").toLowerCase().includes(query),
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
       ),
     );
   }
@@ -416,9 +418,7 @@ export async function createQuestion(
  * Loads the published questions of a single video, ordered by position.
  * Used by the admin video-centric question manager and the student quiz.
  */
-export async function listQuestionsForVideo(
-  videoId: string,
-): Promise<AdminQuestion[]> {
+export async function listQuestionsForVideo(videoId: string): Promise<AdminQuestion[]> {
   if (!isSafeRecordId(videoId)) return [];
   const admin = await getActiveAdmin();
   if (!admin) return [];
@@ -437,8 +437,7 @@ export async function listQuestionsForVideo(
 }
 
 export type ReorderQuestionsResult =
-  | { ok: true }
-  | { ok: false, error: "unauthorized" | "validation" | "unexpected" };
+  { ok: true } | { ok: false; error: "unauthorized" | "validation" | "unexpected" };
 
 export async function reorderQuestions(
   videoId: string,
@@ -630,7 +629,9 @@ export async function bulkImportQuestions(text: string): Promise<QuestionBulkRes
     const after = cells.slice(correctIndex + 1);
     const category = clean(after[0], 80);
     const difficultyRaw = clean(after[1], 20).toLowerCase();
-    const difficulty: QuestionDifficulty = DIFFICULTIES.includes(difficultyRaw as QuestionDifficulty)
+    const difficulty: QuestionDifficulty = DIFFICULTIES.includes(
+      difficultyRaw as QuestionDifficulty,
+    )
       ? (difficultyRaw as QuestionDifficulty)
       : "medium";
     const explanationDarija = clean(after[2], 2000);
@@ -680,10 +681,14 @@ export async function bulkImportQuestions(text: string): Promise<QuestionBulkRes
     }
   } catch {
     if (insertedQuestionIds.length > 0) {
-      await client.from("questions").delete().in("id", insertedQuestionIds).then(
-        () => undefined,
-        () => undefined,
-      );
+      await client
+        .from("questions")
+        .delete()
+        .in("id", insertedQuestionIds)
+        .then(
+          () => undefined,
+          () => undefined,
+        );
     }
     return { ok: false, error: "unexpected" };
   }

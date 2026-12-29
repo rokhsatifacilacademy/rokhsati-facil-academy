@@ -379,14 +379,12 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
     try {
       const body = new FormData();
       body.set("file", file);
-      const response = await fetch(
-        `/api/admin/questions/${encodeURIComponent(editing.id)}/image`,
-        { method: "POST", body },
-      );
+      const response = await fetch(`/api/admin/questions/${encodeURIComponent(editing.id)}/image`, {
+        method: "POST",
+        body,
+      });
       const payload = (await response.json().catch(() => null)) as
-        | { ok: true; image: { path: string; url: string } }
-        | { ok: false, error: string }
-        | null;
+        { ok: true; image: { path: string; url: string } } | { ok: false; error: string } | null;
       if (!payload || !payload.ok) {
         const code = payload && !payload.ok ? payload.error : "unexpected";
         if (code === "tooLarge") toast.error(t("questions.errors.imageTooLarge"));
@@ -714,7 +712,12 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                   </TableCell>
                   <TableCell className="align-top">
                     <div className="flex items-center justify-end gap-1.5">
-                      <Button type="button" size="sm" variant="outline" onClick={() => openEdit(item)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEdit(item)}
+                      >
                         <Pencil className="size-3.5" aria-hidden="true" />
                         <span>{t("common.edit")}</span>
                       </Button>
@@ -933,10 +936,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
               <div className="flex flex-col gap-2">
                 <Label htmlFor="question-form-category">
                   <span>{t("questions.form.categoryLabel")}</span>
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    ({t("form.optional")})
-                  </span>
+                  <span className="font-normal text-muted-foreground"> ({t("form.optional")})</span>
                 </Label>
                 <Input
                   id="question-form-category"
@@ -1102,7 +1102,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                   </p>
                   {correctionVideoUrl ? (
                     <div className="flex flex-wrap items-end gap-3">
-                      <span className="block truncate max-w-xs text-small text-muted-foreground">
+                      <span className="block max-w-xs truncate text-small text-muted-foreground">
                         {correctionVideoUrl}
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -1122,7 +1122,11 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                         <Button
                           type="button"
                           size="sm"
-                          variant={form.correctionVideoUrl.trim() === correctionVideoUrl ? "outline" : "default"}
+                          variant={
+                            form.correctionVideoUrl.trim() === correctionVideoUrl
+                              ? "outline"
+                              : "default"
+                          }
                           onClick={async () => {
                             setCorrectionVideoSaving(true);
                             try {
@@ -1231,7 +1235,9 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                             setCorrectionVideoSaving(false);
                           }
                         }}
-                        disabled={saving || correctionVideoSaving || !form.correctionVideoUrl.trim()}
+                        disabled={
+                          saving || correctionVideoSaving || !form.correctionVideoUrl.trim()
+                        }
                       >
                         {correctionVideoSaving ? (
                           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -1295,11 +1301,7 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                   <Plus aria-hidden="true" />
                 )}
                 <span>
-                  {saving
-                    ? t("common.saving")
-                    : editing
-                      ? t("common.save")
-                      : t("common.create")}
+                  {saving ? t("common.saving") : editing ? t("common.save") : t("common.create")}
                 </span>
               </Button>
             </DialogFooter>
@@ -1341,7 +1343,9 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                 className="mt-2 block overflow-x-auto rounded bg-surface px-2 py-1.5 font-latin text-caption whitespace-pre text-foreground"
                 dir="ltr"
               >
-                {"¿Cuál es la velocidad máxima en autovía? | 90 km/h | 100 km/h | 120 km/h | 130 km/h | 3 | Velocidad | easy | ... | ..."}
+                {
+                  "¿Cuál es la velocidad máxima en autovía? | 90 km/h | 100 km/h | 120 km/h | 130 km/h | 3 | Velocidad | easy | ... | ..."
+                }
               </code>
             </div>
             <div className="flex flex-col gap-2">
@@ -1372,7 +1376,9 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                 ) : (
                   <Upload aria-hidden="true" />
                 )}
-                <span>{importing ? t("questions.bulk.importing") : t("questions.bulk.submit")}</span>
+                <span>
+                  {importing ? t("questions.bulk.importing") : t("questions.bulk.submit")}
+                </span>
               </Button>
             </DialogFooter>
           </form>

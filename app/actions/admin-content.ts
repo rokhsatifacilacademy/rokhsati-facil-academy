@@ -60,7 +60,12 @@ function safeString(value: unknown, max = 10000): string {
 }
 
 function isSafeId(value: unknown): value is string {
-  return typeof value === "string" && value.length >= 8 && value.length <= 80 && /^[A-Za-z0-9_-]+$/.test(value);
+  return (
+    typeof value === "string" &&
+    value.length >= 8 &&
+    value.length <= 80 &&
+    /^[A-Za-z0-9_-]+$/.test(value)
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -121,10 +126,7 @@ export async function setVocabularyLessonsAction(
 ): Promise<MutationResult> {
   if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
   if (!isSafeId(vocabularyId)) return { ok: false, error: "notFound" };
-  return setVocabularyLessons(
-    vocabularyId,
-    Array.isArray(lessonIds) ? lessonIds.map(String) : [],
-  );
+  return setVocabularyLessons(vocabularyId, Array.isArray(lessonIds) ? lessonIds.map(String) : []);
 }
 
 export async function bulkImportVocabularyAction(text: string): Promise<VocabularyBulkResult> {
@@ -208,9 +210,7 @@ export async function updateQuestionCorrectionVideoGdriveAction(
 /* Quizzes                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export async function createQuizAction(
-  input: QuizInput,
-): Promise<MutationResult<{ id: string }>> {
+export async function createQuizAction(input: QuizInput): Promise<MutationResult<{ id: string }>> {
   if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
   return createQuiz({
     title: safeString(input?.title, 200),
@@ -223,10 +223,7 @@ export async function createQuizAction(
   });
 }
 
-export async function updateQuizAction(
-  quizId: string,
-  input: QuizInput,
-): Promise<MutationResult> {
+export async function updateQuizAction(quizId: string, input: QuizInput): Promise<MutationResult> {
   if (!(await isAdmin())) return { ok: false, error: "unauthorized" };
   if (!isSafeId(quizId)) return { ok: false, error: "notFound" };
   return updateQuiz(quizId, {
