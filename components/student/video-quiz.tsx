@@ -78,7 +78,10 @@ export function VideoQuiz({
   nextLessonHref,
   hasNextVideo = false,
 }: VideoQuizProps) {
-  const t = useTranslations("Student.videoQuiz");
+  const t = useTranslations("videoQuiz") as (
+    key: string,
+    values?: Record<string, string | number | boolean>,
+  ) => string;
   const [questions, setQuestions] = React.useState<StudentQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
