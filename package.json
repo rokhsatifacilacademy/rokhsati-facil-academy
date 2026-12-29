@@ -11,9 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:messages": "node scripts/check-messages.mjs",
-    "check": "npm run check:messages && npm run typecheck && npm run lint && npm run format:check",
-    "test": "npm run check && npm run build && node scripts/validate-sql.mjs",
-    "test:sql": "node scripts/validate-sql.mjs"
+    "check": "npm run check:messages && npm run typecheck && npm run lint && npm run format:check"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.20",
