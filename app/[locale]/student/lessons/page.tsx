@@ -128,75 +128,73 @@ export default async function StudentLessonsPage({
 
                     return (
                       <li key={lesson.id} className="p-5 sm:p-6">
-                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                            {lesson.thumbnailUrl ? (
-                              <div className="relative hidden sm:block w-full shrink-0 overflow-hidden aspect-video rounded-lg border border-border bg-black">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={lesson.thumbnailUrl}
-                                  alt={lesson.title}
-                                  loading="lazy"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                            ) : (
-                              <span
-                                aria-hidden="true"
-                                className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary font-latin text-caption font-semibold text-primary"
-                              >
-                                {courseIndex + 1}.{lessonIndex + 1}
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                {lesson.unitCode ? (
-                                  <Badge variant="outline" className="font-latin">
-                                    {lesson.unitCode}
-                                  </Badge>
-                                ) : null}
-                                <h3 className="text-body font-semibold text-foreground">
-                                  {lesson.title}
-                                </h3>
-                                <Badge
-                                  variant={
-                                    lesson.status === "COMPLETED"
-                                      ? "success"
-                                      : lesson.status === "IN_PROGRESS"
-                                        ? "warning"
-                                        : "secondary"
-                                  }
-                                >
-                                  {lesson.status === "COMPLETED" ? (
-                                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                                  ) : null}
-                                  {statusLabel[lesson.status]}
-                                </Badge>
-                              </div>
-                              {lesson.unitTitle ? (
-                                <p className="mt-1 text-caption font-medium text-primary">
-                                  {lesson.unitTitle}
-                                </p>
-                              ) : null}
-                              <p className="mt-1.5 text-small text-muted-foreground">
-                                {lesson.description}
-                              </p>
-                              {durationMinutes !== null || lesson.lastWatchedAt ? (
-                                <p className="mt-2 text-caption text-muted-foreground">
-                                  {durationMinutes !== null
-                                    ? t("duration", { minutes: durationMinutes })
-                                    : ""}
-                                  {lesson.lastWatchedAt
-                                    ? `${durationMinutes !== null ? " · " : ""}${t("lastAccessed", {
-                                        date: formatDate(lesson.lastWatchedAt, locale),
-                                      })}`
-                                    : ""}
-                                </p>
-                              ) : null}
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                          {lesson.thumbnailUrl ? (
+                            <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border border-border bg-black sm:w-56 md:w-64">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={lesson.thumbnailUrl}
+                                alt={lesson.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
                             </div>
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary font-latin text-caption font-semibold text-primary"
+                            >
+                              {courseIndex + 1}.{lessonIndex + 1}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {lesson.unitCode ? (
+                                <Badge variant="outline" className="font-latin">
+                                  {lesson.unitCode}
+                                </Badge>
+                              ) : null}
+                              <h3 className="text-body font-semibold text-foreground">
+                                {lesson.title}
+                              </h3>
+                              <Badge
+                                variant={
+                                  lesson.status === "COMPLETED"
+                                    ? "success"
+                                    : lesson.status === "IN_PROGRESS"
+                                      ? "warning"
+                                      : "secondary"
+                                }
+                              >
+                                {lesson.status === "COMPLETED" ? (
+                                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                                ) : null}
+                                {statusLabel[lesson.status]}
+                              </Badge>
+                            </div>
+                            {lesson.unitTitle ? (
+                              <p className="mt-1 text-caption font-medium text-primary">
+                                {lesson.unitTitle}
+                              </p>
+                            ) : null}
+                            <p className="mt-1.5 text-small text-muted-foreground">
+                              {lesson.description}
+                            </p>
+                            {durationMinutes !== null || lesson.lastWatchedAt ? (
+                              <p className="mt-2 text-caption text-muted-foreground">
+                                {durationMinutes !== null
+                                  ? t("duration", { minutes: durationMinutes })
+                                  : ""}
+                                {lesson.lastWatchedAt
+                                  ? `${durationMinutes !== null ? " · " : ""}${t("lastAccessed", {
+                                      date: formatDate(lesson.lastWatchedAt, locale),
+                                    })}`
+                                  : ""}
+                              </p>
+                            ) : null}
                           </div>
 
-                          <div className="shrink-0">
+                          <div className="shrink-0 whitespace-nowrap">
                             <Link
                               href={`/courses/${encodeURIComponent(lesson.id)}`}
                               className={buttonVariants({

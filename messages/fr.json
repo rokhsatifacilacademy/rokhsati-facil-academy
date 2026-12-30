@@ -2850,6 +2850,9 @@
     "retryQuestion": "Réessayer la question",
     "continueNext": "Question suivante",
     "previous": "Précédente",
-    "next": "Suivante"
+    "next": "Suivante",
+    "explanationModalTitle": "Explication de la réponse",
+    "explanationModalSubtitle": "Relisez cette explication pour comprendre votre erreur.",
+    "closeModal": "Compris, continuer"
   }
 }

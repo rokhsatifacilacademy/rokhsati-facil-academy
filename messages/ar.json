@@ -2844,6 +2844,9 @@
     "retryQuestion": "إعادة السؤال",
     "continueNext": "السؤال التالي",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "explanationModalTitle": "شرح الإجابة",
+    "explanationModalSubtitle": "راجع هذا الشرح لفهم خطأك.",
+    "closeModal": "فهمت، متابعة"
   }
 }

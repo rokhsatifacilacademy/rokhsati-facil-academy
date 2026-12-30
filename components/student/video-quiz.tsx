@@ -13,6 +13,14 @@ import {
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -92,7 +100,9 @@ export function VideoQuiz({
   const [feedback, setFeedback] = React.useState<Record<string, QuestionFeedback>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
+  const [videoModalOpen, setVideoModalOpen] = React.useState(false);
   const loadError = t("errors.loadError");
+  const lastAutoPlayUrl = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     if (!videoId) {
@@ -135,6 +145,18 @@ export function VideoQuiz({
   const question = questions[currentIndex];
   const isLast = currentIndex >= questions.length - 1;
   const currentFeedback = question ? feedback[question.id] : null;
+  const autoPlayCorrectionUrl =
+    currentFeedback && !currentFeedback.isCorrect && currentFeedback.correctionVideoUrl
+      ? currentFeedback.correctionVideoUrl
+      : null;
+
+  React.useEffect(() => {
+    if (autoPlayCorrectionUrl && autoPlayCorrectionUrl !== lastAutoPlayUrl.current) {
+      lastAutoPlayUrl.current = autoPlayCorrectionUrl;
+      setVideoModalOpen(true);
+    }
+  }, [autoPlayCorrectionUrl]);
+
   const answered = Boolean(selectedAnswers[question?.id]) || Boolean(currentFeedback);
 
   const handleSelectOption = async (optionId: string) => {
@@ -472,23 +494,55 @@ export function VideoQuiz({
                 <p>{currentFeedback.explanation}</p>
               </div>
             )}
-            {!currentFeedback.isCorrect && currentFeedback.correctionVideoUrl && (
-              <div className="mt-3 flex flex-col gap-2">
-                <p className="flex items-center gap-1.5 text-caption font-semibold text-primary">
-                  <PlayCircle className="size-4" aria-hidden="true" />
-                  {t("correctionVideo")}
-                </p>
-                <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
-                  <video
-                    controls
-                    playsInline
-                    autoPlay
-                    src={currentFeedback.correctionVideoUrl}
-                    className="size-full object-contain"
-                    aria-label={t("correctionVideo")}
-                  />
-                </div>
-              </div>
+            {autoPlayCorrectionUrl && (
+              <Dialog open={videoModalOpen} onOpenChange={setVideoModalOpen}>
+                <DialogContent className="max-w-3xl gap-3 p-4 sm:p-6">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2 text-h3">
+                      <PlayCircle className="size-5 text-primary" aria-hidden="true" />
+                      <span>{t("explanationModalTitle")}</span>
+                    </DialogTitle>
+                    <DialogDescription className="text-small text-muted-foreground">
+                      {t("explanationModalSubtitle")}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
+                    {autoPlayCorrectionUrl.includes("drive.google.com") ? (
+                      <iframe
+                        key={currentFeedback.correctAnswerId}
+                        src={
+                          autoPlayCorrectionUrl.includes("?")
+                            ? `${autoPlayCorrectionUrl}&autoplay=1`
+                            : `${autoPlayCorrectionUrl}?autoplay=1`
+                        }
+                        title={t("correctionVideo")}
+                        allow="autoplay; fullscreen; picture-in-picture"
+                        allowFullScreen
+                        className="size-full border-0"
+                      />
+                    ) : (
+                      <video
+                        key={currentFeedback.correctAnswerId}
+                        controls
+                        playsInline
+                        autoPlay
+                        src={autoPlayCorrectionUrl}
+                        className="size-full object-contain"
+                        aria-label={t("correctionVideo")}
+                      />
+                    )}
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="default"
+                      onClick={() => setVideoModalOpen(false)}
+                    >
+                      {t("closeModal")}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             )}
           </div>
           <div className="flex items-center justify-between gap-3 pt-2">

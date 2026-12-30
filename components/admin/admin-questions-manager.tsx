@@ -337,9 +337,10 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
           return;
         }
 
-        // Save the Google Drive correction video URL (only for existing questions).
+        // Save the Google Drive correction video URL only when it changed (or was set on create).
         const questionId = editing ? editing.id : (result as { id?: string }).id;
-        if (questionId) {
+        const previousCorrectionVideoUrl = editing?.correctionVideoUrl ?? null;
+        if (questionId && nextCorrectionVideoUrl !== previousCorrectionVideoUrl) {
           const cvResult = await updateQuestionCorrectionVideoGdriveAction(
             questionId,
             nextCorrectionVideoUrl,

@@ -2852,6 +2852,9 @@
     "validating": "Validando…",
     "finish": "Finalizar y ver puntuación",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "explanationModalTitle": "Explicación de la respuesta",
+    "explanationModalSubtitle": "Repasa esta explicación para comprender tu error.",
+    "closeModal": "Entendido, continuar"
   }
 }

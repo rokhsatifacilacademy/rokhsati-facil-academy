@@ -792,14 +792,20 @@ export async function commitQuestionCorrectionVideoGdrive(
       })
       .eq("id", questionId);
     throwIfError(error, "Failed to store correction video URL");
+  } catch (err) {
+    console.error("[commitQuestionCorrectionVideoGdrive] update failed:", err);
+    return { ok: false, error: "unexpected" };
+  }
+
+  try {
     await writeAuditLog(
       admin.id,
       AUDIT_ACTIONS.questionCorrectionVideoUpdated,
       "question",
       questionId,
     );
-  } catch {
-    return { ok: false, error: "unexpected" };
+  } catch (err) {
+    console.error("[commitQuestionCorrectionVideoGdrive] audit log failed:", err);
   }
 
   const previousPath = row.correction_video_path ?? null;

@@ -12,12 +12,7 @@ import {
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -162,18 +157,12 @@ export function VideoQuizSection({
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
   const [reviewIndex, setReviewIndex] = React.useState(0);
-  const [videoPopupOpen, setVideoPopupOpen] = React.useState(false);
 
   const reviewed = result ? result.answers[reviewIndex] : null;
-  const autoPlayCorrectionUrl = reviewed && !reviewed.isCorrect && reviewed.correctionVideoUrl ? reviewed.correctionVideoUrl : null;
-
-  React.useEffect(() => {
-    if (autoPlayCorrectionUrl) {
-      setVideoPopupOpen(true);
-    } else {
-      setVideoPopupOpen(false);
-    }
-  }, [autoPlayCorrectionUrl, reviewIndex]);
+  const autoPlayCorrectionUrl =
+    reviewed && !reviewed.isCorrect && reviewed.correctionVideoUrl
+      ? reviewed.correctionVideoUrl
+      : null;
 
   const questionsEndpoint = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}/questions`
@@ -383,13 +372,13 @@ export function VideoQuizSection({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setVideoPopupOpen(true)}
+                  onClick={() => {}}
                   className="w-fit gap-2 text-primary"
                 >
                   <PlayCircle className="size-4" aria-hidden="true" />
                   <span>{c.correctionVideo}</span>
                 </Button>
-                <Dialog open={videoPopupOpen} onOpenChange={setVideoPopupOpen}>
+                <Dialog open={!!autoPlayCorrectionUrl} onOpenChange={() => {}}>
                   <DialogContent className="max-w-3xl gap-3 p-4 sm:p-6">
                     <DialogHeader>
                       <DialogTitle className="flex items-center gap-2 text-h3">
