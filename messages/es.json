@@ -2855,6 +2855,29 @@
     "next": "Siguiente",
     "explanationModalTitle": "Explicación de la respuesta",
     "explanationModalSubtitle": "Repasa esta explicación para comprender tu error.",
-    "closeModal": "Entendido, continuar"
+    "closeModal": "Entendido, continuar",
+    "videoSectionTitle": "Vídeos de la lección",
+    "videoSectionDescription": "Añade partes de vídeo para esta lección ({lessonTitle}).",
+    "addVideo": "Añadir vídeo",
+    "noVideos": "Aún no hay vídeos para esta lección.",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "editVideo": "Editar vídeo",
+    "uploaded": "Vídeo subido.",
+    "saved": "Vídeo guardado.",
+    "deleted": "Vídeo eliminado.",
+    "error": {
+      "uploadFailed": "No se pudo subir el vídeo.",
+      "updateFailed": "No se pudo actualizar el vídeo.",
+      "deleteFailed": "No se pudo eliminar el vídeo.",
+      "reorderFailed": "No se pudo reordenar los vídeos.",
+      "invalidVideoType": "Tipo de archivo no válido. Sube un archivo de vídeo.",
+      "fileTooLarge": "El archivo supera el tamaño máximo de {maxSize}."
+    },
+    "confirm": {
+      "deleteVideo": "¿Eliminar este vídeo?"
+    }
   }
 }

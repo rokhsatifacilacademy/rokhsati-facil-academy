@@ -461,7 +461,8 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
       }
       toast.success(t(`questions.status.${!item.isPublished ? "published" : "drafted"}`));
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("[video-quiz] Unexpected error saving correction video URL:", error);
       toast.error(t("questions.errors.unexpected"));
     } finally {
       setTogglingPublished((prev) => {
@@ -1181,12 +1182,20 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                                 form.correctionVideoUrl.trim() || null,
                               );
                               if (!result.ok) {
+                                console.error(
+                                  "[video-quiz] Failed to save correction video URL:",
+                                  result.error,
+                                );
                                 setFormError(t(actionErrorKey(result.error) as never));
                                 return;
                               }
                               setCorrectionVideoUrl(form.correctionVideoUrl.trim() || null);
                               toast.success(t("questions.correctionVideo.saved"));
-                            } catch {
+                            } catch (error) {
+                              console.error(
+                                "[video-quiz] Unexpected error saving correction video URL:",
+                                error,
+                              );
                               toast.error(t("questions.errors.unexpected"));
                             } finally {
                               setCorrectionVideoSaving(false);
@@ -1226,7 +1235,8 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                               }));
                               setCorrectionVideoUrl(null);
                               toast.success(t("questions.correctionVideo.removed"));
-                            } catch {
+                            } catch (error) {
+                              console.error(error);
                               toast.error(t("questions.errors.unexpected"));
                             } finally {
                               setCorrectionVideoSaving(false);
@@ -1275,7 +1285,11 @@ function AdminQuestionsManager({ locale, items, categories, lessons }: Questions
                             }
                             setCorrectionVideoUrl(form.correctionVideoUrl.trim() || null);
                             toast.success(t("questions.correctionVideo.saved"));
-                          } catch {
+                          } catch (error) {
+                            console.error(
+                              "[video-quiz] Unexpected error saving correction video URL:",
+                              error,
+                            );
                             toast.error(t("questions.errors.unexpected"));
                           } finally {
                             setCorrectionVideoSaving(false);

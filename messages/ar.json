@@ -2847,6 +2847,29 @@
     "next": "التالي",
     "explanationModalTitle": "شرح الإجابة",
     "explanationModalSubtitle": "راجع هذا الشرح لفهم خطأك.",
-    "closeModal": "فهمت، متابعة"
+    "closeModal": "فهمت، متابعة",
+    "videoSectionTitle": "مقاطع الفيديو للدورة",
+    "videoSectionDescription": "أضف أجزاء فيديو لهذه الدورة ({lessonTitle}).",
+    "addVideo": "أضف فيديو",
+    "noVideos": "لا توجد مقاطع فيديو لهذه الدورة بعد.",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "editVideo": "تعديل الفيديو",
+    "uploaded": "تم رفع الفيديو.",
+    "saved": "تم حفظ الفيديو.",
+    "deleted": "تم حذف الفيديو.",
+    "error": {
+      "uploadFailed": "فشل رفع الفيديو.",
+      "updateFailed": "فشل تحديث الفيديو.",
+      "deleteFailed": "فشل حذف الفيديو.",
+      "reorderFailed": "فشل إعادة ترتيب مقاطع الفيديو.",
+      "invalidVideoType": "نوع ملف غير صالح. ارفع ملف فيديو.",
+      "fileTooLarge": "يستطيع الملف تجاوز الحجم الأقصى ({maxSize})."
+    },
+    "confirm": {
+      "deleteVideo": "هل تريد حذف هذا الفيديو؟"
+    }
   }
 }
