@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { getStudentLearningDashboard } from "@/lib/data/academy";
 import { formatDate } from "@/lib/format";
 
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StudentLessonsPage({
   params,
 }: {
-  params: Promise<{ locale: string }>;
+  params: Promise<{ locale: Locale }>;
 }) {
   const { locale } = await params;
   const t = await getTranslations("Student.lessons");
@@ -195,8 +196,11 @@ export default async function StudentLessonsPage({
                           </div>
 
                           <div className="shrink-0 whitespace-nowrap">
-                            <Link
-                              href={`/courses/${encodeURIComponent(lesson.id)}`}
+                            <a
+                              href={getPathname({
+                                href: `/courses/${encodeURIComponent(lesson.id)}`,
+                                locale,
+                              })}
                               className={buttonVariants({
                                 variant: lesson.status === "IN_PROGRESS" ? "default" : "outline",
                                 size: "sm",
@@ -211,7 +215,7 @@ export default async function StudentLessonsPage({
                                     : t("start")}
                               </span>
                               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-                            </Link>
+                            </a>
                           </div>
                         </div>
                         {lesson.status === "IN_PROGRESS" ? (

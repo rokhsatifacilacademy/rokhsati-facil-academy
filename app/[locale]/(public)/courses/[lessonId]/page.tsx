@@ -12,7 +12,8 @@ import { LessonWatchPlayer, type ViewerRole } from "@/components/public/lesson-w
 import { VideoQuizSection } from "@/components/public/video-quiz-section";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getLessonAuthorizationRecord,
@@ -26,7 +27,7 @@ import { cn } from "@/lib/utils";
 
 export const instant = false;
 
-type WatchPageParams = Promise<{ locale: string; lessonId: string }>;
+type WatchPageParams = Promise<{ locale: Locale; lessonId: string }>;
 
 export async function generateMetadata({ params }: { params: WatchPageParams }): Promise<Metadata> {
   const { lessonId } = await params;
@@ -321,13 +322,16 @@ export default async function LessonWatchPage({ params }: { params: WatchPagePar
                     <span>Verrouillée</span>
                   </span>
                 ) : (
-                  <Link
-                    href={`/courses/${encodeURIComponent(nextLesson.id)}`}
+                  <a
+                    href={getPathname({
+                      href: `/courses/${encodeURIComponent(nextLesson.id)}`,
+                      locale,
+                    })}
                     className={cn(buttonVariants({ size: "default" }), "shrink-0")}
                   >
                     <span>Regarder</span>
                     <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-                  </Link>
+                  </a>
                 )}
               </section>
             ) : null}

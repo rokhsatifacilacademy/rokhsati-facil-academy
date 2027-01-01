@@ -2,41 +2,45 @@
   "agent": "qa-testing-engineer",
   "run_id": "run-standalone-qa",
   "task": "Force a full page refresh when a user switches to another course video/lesson instead of client-side redirect/navigation.",
-  "status": "blocked",
-  "verdict": "blocked_pending_frontend_engineer",
-  "blocker": "QA edit scope is limited to test files/directories, test configs, and QA artifacts. Source-code edits are denied by the runtime permissions (edit attempts on components/public/lesson-playlist-sidebar.tsx returned 'Permission denied: edit'). Per RULES/WORKFLOW, the QA agent did not bypass the restriction.",
-  "recommended_assignee": "frontend-engineer",
-  "requested_behavior": "Whenever a user selects a different lesson/video (playlist sidebar, next-video card, quiz next-video CTA, course browser lesson tiles/chapters), navigate with a full document load instead of next-intl Link / router.push client-side navigation.",
-  "confirmed_current_behavior_static_only": [
-    "components/public/lesson-playlist-sidebar.tsx:16,197-203 uses next-intl Link href=/courses/{id} (client-side navigation).",
-    "components/public/video-quiz-section.tsx:17,516-520 renders nextLessonHref via next-intl Link (client-side navigation).",
-    "app/[locale]/(public)/courses/[lessonId]/page.tsx:15,324-330 next-lesson card uses next-intl Link (client-side navigation).",
-    "components/public/course-browser.tsx:9,595-602 chapter lesson rows use next-intl Link; components/public/course-browser.tsx:677 uses router.push('/courses/{id}') for lesson tiles (client-side redirect).",
-    "app/[locale]/(public)/courses/page.tsx:219-229 lesson watch CTA uses next-intl Link.",
-    "app/[locale]/student/lessons/page.tsx:198-214 lesson watch links use next-intl Link.",
-    "components/student/student-dashboard.tsx:245-257 video-lesson watch link uses next-intl Link."
+  "status": "implemented",
+  "verdict": "implemented_pending_runtime_verification",
+  "requested_behavior": "Whenever a user selects a different lesson/video (playlist sidebar, next-video card, quiz next-video CTA, course browser lesson tiles/chapters, catalog/personal lesson lists), navigate with a full document load instead of next-intl Link / router.push client-side navigation.",
+  "implemented_changes": [
+    "components/public/lesson-playlist-sidebar.tsx: uses useLocale() + getPathname(); playlist lesson links rendered as plain <a> with locale-prefixed hrefs for full reload.",
+    "components/public/video-quiz-section.tsx: uses useLocale() + getPathname(); passed-quiz next-video CTA rendered as plain <a>; existing uncommitted correction-video/audio-coordination changes preserved.",
+    "app/[locale]/(public)/courses/[lessonId]/page.tsx: next-lesson card CTA rendered as plain <a> using getPathname() with typed route locale.",
+    "components/public/course-browser.tsx: chapters-view lesson rows rendered as plain <a> using getPathname(); lessons-view LessonTile onSelect uses window.location.assign(getPathname(...)); removed unused useRouter.",
+    "app/[locale]/(public)/courses/page.tsx: catalog lesson watch CTA rendered as plain <a> with locale passed to CourseLessonCard.",
+    "app/[locale]/student/lessons/page.tsx: student lesson CTA rendered as plain <a> with getPathname() and typed route locale.",
+    "components/student/student-dashboard.tsx: dashboard video-lesson CTA rendered as plain <a> with getPathname() using route locale from getLocale()."
   ],
-  "implementation_plan": [
-    "Use plain <a href={...}> elements (or window.location.assign for the button-based LessonTile) so the browser performs a hard navigation/full reload.",
-    "Build locale-prefixed hrefs with getPathname({ href, locale }) from '@/i18n/navigation' so ar/es/fr prefixes stay correct.",
-    "Client components (lesson-playlist-sidebar.tsx, video-quiz-section.tsx, course-browser.tsx): get locale from useLocale() in next-intl and add getPathname import; in course-browser replace useRouter()/router.push with window.location.assign(getPathname(...)).",
-    "Server components (courses/[lessonId]/page.tsx, courses/page.tsx, student/lessons/page.tsx, student-dashboard.tsx): use the already available typed locale from getLocale()/params or pass locale into helper components, and render plain <a> with getPathname.",
-    "Only video/lesson switch links need conversion; non-video links (back buttons, auth, tests) can remain Link.",
-    "Preserve the existing uncommitted change in components/public/video-quiz-section.tsx (CorrectionVideo, buildDriveAutoplayUrl, notifyMediaPlay/onOtherMediaPlay, dismissedCorrectionKey). Only adjust the nextLessonHref anchor and imports there."
-  ],
-  "unused_components_noted": [
-    "components/public/lesson-video-player.tsx and components/student/lesson-video-player.tsx are not imported anywhere (grep found definitions only).",
-    "components/student/video-quiz.tsx is not imported anywhere; its Link at line 417 is not part of the active watch page."
-  ],
-  "qa_verification_status": "Not verifiable yet",
-  "qa_verification_reason": "No code change was possible from QA scope; additionally package.json has no test runner/test script and zero test files exist, so no automated test can be added or executed before the frontend fix lands.",
+  "non_video_links_preserved": "Back buttons, login links, course/test links, and other non-lesson-switch navigation remain next-intl Link. Unused components (components/public/lesson-video-player.tsx, components/student/lesson-video-player.tsx, components/student/video-quiz.tsx, components/public/hero-lesson-player.tsx) were not modified.",
+  "preserved_existing_work": "components/public/video-quiz-section.tsx retains the pre-existing uncommitted correction-video autoplay/media-coordinator/dismissedCorrectionKey changes; only Link -> plain <a> and locale import/usage were added.",
+  "qa_verification": {
+    "static_review": "Confirmed all active video/lesson switch controls now use plain <a> or window.location.assign with locale-prefixed hrefs; no router.push/useRouter remains in the modified video-switch components.",
+    "typecheck": "npm run typecheck reports no diagnostics in any of the 7 modified files; the command still exits non-zero due to pre-existing unrelated errors elsewhere (e.g. admin lesson video routes and app/api/lessons/[lessonId]/videos/[videoId]/play/route.ts).",
+    "eslint": "eslint on the 6 files other than video-quiz-section.tsx: 0 errors, 2 pre-existing @next/next/no-img-element warnings in course-browser.tsx. eslint on components/public/video-quiz-section.tsx: 1 pre-existing react-hooks/set-state-in-effect error at line 254 from the existing questions-loading effect.",
+    "prettier": "npx prettier --check reports 4 modified files not fully formatted; diffing Prettier output against the working tree shows the differences are on pre-existing lines unrelated to this change, so unchanged formatting was left untouched to keep the diff focused.",
+    "automated_tests": "Not added/run: package.json has no test runner or test script and zero test files exist; adding a test runner requires approval under project rules.",
+    "runtime_browser": "Not run in this pass (no local Supabase/browser session)."
+  },
   "commands_run": [
     {
-      "command": "edit components/public/lesson-playlist-sidebar.tsx (multiple calls)",
-      "status": "blocked",
-      "output": "Permission denied: edit"
+      "command": "npm run typecheck (filtered to modified files)",
+      "result": "No diagnostics in modified files; unrelated pre-existing errors remain in other files."
+    },
+    {
+      "command": "npx eslint <6 modified files excluding video-quiz-section.tsx>",
+      "result": "0 errors, 2 warnings (no-img-element in course-browser.tsx)."
+    },
+    {
+      "command": "npx eslint components/public/video-quiz-section.tsx",
+      "result": "1 error: pre-existing react-hooks/set-state-in-effect at line 254 (present in HEAD)."
+    },
+    {
+      "command": "npx prettier --check <modified files>",
+      "result": "4 files flagged for pre-existing formatting differences; no new formatting deltas in changed regions."
     }
   ],
-  "next_specialist": "frontend-engineer",
-  "follow_up_after_fix": "QA should re-inspect the changed files, add a deterministic test when a test runner exists, and verify full-page navigation behavior (document reload on lesson switch) without production data."
+  "follow_up": "Run a browser/runtime check once local env is available to confirm document reload on each lesson-switch entry point; add automated regression coverage when a test runner is approved/configured."
 }

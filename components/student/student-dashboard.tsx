@@ -11,7 +11,7 @@ import {
   Target,
   Trophy,
 } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { startLessonAndOpenAction } from "@/app/actions/learning";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { requireStudentAccess } from "@/lib/auth/guards";
 import { getStudentLearningDashboard } from "@/lib/data/academy";
 import { getStudentDashboard } from "@/lib/data/learning";
@@ -40,6 +40,7 @@ export default async function StudentDashboard({
   nextPath?: string;
 }) {
   const user = await requireStudentAccess(locale, nextPath);
+  const routeLocale = await getLocale();
   const t = await getTranslations("Student");
   const academy = await getStudentLearningDashboard(locale);
   const { library, tests, continueLesson } = await getStudentDashboard(locale);
@@ -242,8 +243,11 @@ export default async function StudentDashboard({
                               </div>
                             ) : null}
                             <div className="mt-auto pt-2">
-                              <Link
-                                href={`/courses/${lesson.id}`}
+                              <a
+                                href={getPathname({
+                                  href: `/courses/${encodeURIComponent(lesson.id)}`,
+                                  locale: routeLocale,
+                                })}
                                 className={cn(buttonVariants({ size: "sm" }), "w-full")}
                               >
                                 <PlayCircle className="size-4" aria-hidden="true" />
@@ -254,7 +258,7 @@ export default async function StudentDashboard({
                                       ? t("academy.continue")
                                       : t("academy.watch")}
                                 </span>
-                              </Link>
+                              </a>
                             </div>
                           </div>
                         </li>

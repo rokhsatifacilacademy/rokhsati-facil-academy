@@ -6,7 +6,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { getPublishedCatalog, type CatalogCourse, type CatalogLesson } from "@/lib/data/academy";
 import { buildLoginPath } from "@/lib/auth/redirects";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -128,6 +129,7 @@ export default async function CoursesPage() {
                             lesson={lesson}
                             position={index + 1}
                             viewer={viewer}
+                            locale={locale}
                           />
                         ))}
                       </ul>
@@ -148,10 +150,12 @@ async function CourseLessonCard({
   lesson,
   position,
   viewer,
+  locale,
 }: {
   lesson: CatalogLesson;
   position: number;
   viewer: "guest" | "student" | "admin";
+  locale: Locale;
 }) {
   const t = await getTranslations("Public.courses");
   const minutes = durationInMinutes(lesson.durationSeconds);
@@ -216,8 +220,11 @@ async function CourseLessonCard({
             <div className="flex-1" />
           )}
           <div className="mt-5">
-            <Link
-              href={`/courses/${lesson.id}`}
+            <a
+              href={getPathname({
+                href: `/courses/${encodeURIComponent(lesson.id)}`,
+                locale,
+              })}
               className={cn(buttonVariants({ variant: lesson.isFree ? "default" : "outline" }))}
             >
               {lesson.isFree ? (
@@ -226,7 +233,7 @@ async function CourseLessonCard({
                 <Lock className="size-4" aria-hidden="true" />
               )}
               <span>{t("watchCta")}</span>
-            </Link>
+            </a>
           </div>
         </div>
       </Card>

@@ -10,11 +10,12 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
+import { useLocale } from "next-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { notifyMediaPlay, onOtherMediaPlay } from "@/lib/media-coordinator";
 import { cn } from "@/lib/utils";
 
@@ -217,6 +218,7 @@ export function VideoQuizSection({
   onNextVideo,
   hasNextVideo = false,
 }: VideoQuizSectionProps) {
+  const routeLocale = useLocale();
   const c = locale === "ar" ? COPY.ar : locale === "fr" ? COPY.fr : COPY.es;
   const [questions, setQuestions] = React.useState<StudentQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -514,10 +516,13 @@ export function VideoQuizSection({
             <span>{c.retry}</span>
           </Button>
           {result.passed && nextLessonHref ? (
-            <Link href={nextLessonHref} className={buttonVariants({ size: "default" })}>
+            <a
+              href={getPathname({ href: nextLessonHref, locale: routeLocale })}
+              className={buttonVariants({ size: "default" })}
+            >
               <span>{c.nextVideo}</span>
               <ArrowRight className="flip-in-rtl size-4" aria-hidden="true" />
-            </Link>
+            </a>
           ) : hasNextVideo && onNextVideo ? (
             <Button type="button" onClick={onNextVideo}>
               <span>{c.nextVideo}</span>

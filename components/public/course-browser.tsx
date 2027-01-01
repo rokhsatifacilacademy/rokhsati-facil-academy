@@ -3,10 +3,10 @@
 import { Fragment } from "react";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Lock, Play, Unlock } from "lucide-react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -285,7 +285,9 @@ function CourseDrilldown({
   const t = useTranslations("Public.courseBrowser");
   const coursesT = useTranslations("Public.courses");
   const commonT = useTranslations("Common");
-  const router = useRouter();
+  const locale = useLocale();
+  const lessonHref = (lessonId: string) =>
+    getPathname({ href: `/courses/${encodeURIComponent(lessonId)}`, locale });
   const [isLoading, setIsLoading] = useState(true);
   const [expandedUnitIds, setExpandedUnitIds] = useState<Set<string>>(() => {
     const ids = new Set<string>();
@@ -592,9 +594,9 @@ function CourseDrilldown({
                         const lessonCoverUrl = lesson.thumbnailUrl ?? null;
 
                         return (
-                          <Link
+                          <a
                             key={lesson.id}
-                            href={`/courses/${lesson.id}`}
+                            href={lessonHref(lesson.id)}
                             className={cn(
                               "flex items-center justify-between gap-4 px-4 py-3 border-none bg-transparent text-left hover:bg-slate-50/50 transition-colors focus-visible:outline-none",
                               isCompleted ? "bg-green-50/50" : "",
@@ -650,7 +652,7 @@ function CourseDrilldown({
                                 <Play className="size-6" aria-hidden="true" />
                               </div>
                             )}
-                          </Link>
+                          </a>
                         );
                       })}
                     </div>
@@ -674,7 +676,7 @@ function CourseDrilldown({
                       lesson={lesson}
                       state={state}
                       onSelect={() => {
-                        router.push(`/courses/${encodeURIComponent(lesson.id)}`);
+                        window.location.assign(lessonHref(lesson.id));
                       }}
                     />
                   );

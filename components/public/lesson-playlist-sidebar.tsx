@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckCircle2, Lock, Play, PlayCircle } from "lucide-react";
+import { useLocale } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export function LessonPlaylistSidebar({
   totalCount,
   currentLessonId,
 }: LessonPlaylistSidebarProps) {
+  const locale = useLocale();
   const [lockedItem, setLockedItem] = React.useState<PlaylistItem | null>(null);
 
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -194,13 +196,16 @@ export function LessonPlaylistSidebar({
                     {content}
                   </button>
                 ) : (
-                  <Link
-                    href={`/courses/${encodeURIComponent(item.id)}`}
+                  <a
+                    href={getPathname({
+                      href: `/courses/${encodeURIComponent(item.id)}`,
+                      locale,
+                    })}
                     className="block w-full"
                     aria-current={isCurrent ? "page" : undefined}
                   >
                     {content}
-                  </Link>
+                  </a>
                 )}
               </li>
             );
