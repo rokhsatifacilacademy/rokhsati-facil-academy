@@ -323,6 +323,40 @@ export async function uploadStorageObject(input: {
   }
 }
 
+export type CopyStorageObjectResult =
+  | { ok: true; path: string }
+  | { ok: false; error: "notConfigured" | "copyFailed" };
+
+/** Copies an existing private object to a fresh key. Never overwrites. */
+export async function copyStorageObject(input: {
+  fromPath: string;
+  toPath: string;
+}): Promise<CopyStorageObjectResult> {
+  if (
+    !isSafeStoragePath(input.fromPath) ||
+    !isSafeStoragePath(input.toPath) ||
+    input.fromPath === input.toPath
+  ) {
+    return { ok: false, error: "copyFailed" };
+  }
+
+  const bucket = storageAdminClient();
+  if (!bucket) {
+    return { ok: false, error: "notConfigured" };
+  }
+
+  try {
+    const { error } = await bucket.copy(input.fromPath, input.toPath);
+    if (error) {
+      return { ok: false, error: "copyFailed" };
+    }
+
+    return { ok: true, path: input.toPath };
+  } catch {
+    return { ok: false, error: "copyFailed" };
+  }
+}
+
 /** Confirms the uploaded object is actually present in private storage. */
 export async function verifyStorageObject(path: string): Promise<StorageObjectInfo> {
   if (!isSafeStoragePath(path)) {

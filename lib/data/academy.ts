@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { getActiveAdmin, getActiveStudent, requireStudentAccess } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { AUDIT_ACTIONS, writeAuditLog, type AuditAction } from "@/lib/data/audit";
+import { isGoogleDriveStoragePath } from "@/lib/gdrive";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/config";
 import {
   getServiceClient,
@@ -14,7 +15,7 @@ import {
   toIso,
   toIsoRequired,
 } from "@/lib/supabase/data";
-import { deleteStorageObjects } from "@/lib/supabase/storage";
+import { copyStorageObject, deleteStorageObjects } from "@/lib/supabase/storage";
 
 export { isSafeRecordId };
 
@@ -1804,6 +1805,544 @@ export async function deleteLesson(lessonId: string): Promise<MutationResult> {
     throwIfError(error, "Failed to delete lesson");
     await writeLessonAudit(admin.id, AUDIT_ACTIONS.lessonDeleted, lessonId);
     return { ok: true };
+  } catch {
+    return { ok: false, error: "unexpected" };
+  }
+}
+
+const DUPLICATE_TITLE_SUFFIXES = {
+  ar: " (نسخة)",
+  es: " (copia)",
+  fr: " (copie)",
+} as const;
+
+type DuplicateLocale = keyof typeof DUPLICATE_TITLE_SUFFIXES;
+
+type LessonDuplicateSourceRow = {
+  id: string;
+  course_id: string;
+  unit_id: string | null;
+  section_vocabulary: boolean;
+  section_vocab_test: boolean;
+  section_video: boolean;
+  section_quiz: boolean;
+  section_exam: boolean;
+  title: string;
+  description: string;
+  lesson_order: number;
+  duration_seconds: number | null;
+  is_free: boolean;
+  is_published: boolean;
+  video_storage_path: string | null;
+  video_mime_type: string | null;
+  video_size_bytes: number | null;
+  video_original_name: string | null;
+  video_upload_status: VideoUploadStatus;
+  thumbnail_path: string | null;
+};
+
+type LessonDuplicateVideoRow = {
+  id: string;
+  title: string;
+  description: string;
+  video_storage_path: string | null;
+  video_mime_type: string | null;
+  duration_seconds: number | null;
+  position: number;
+  is_active: boolean;
+  passing_score: number;
+};
+
+type LessonDuplicateQuestionRow = {
+  id: string;
+  lesson_id: string | null;
+  video_id: string | null;
+  question_type: "single" | "multiple";
+  prompt: string;
+  explanation_darija: string;
+  explanation_spanish: string;
+  category: string;
+  difficulty: "easy" | "medium" | "hard";
+  image_path: string | null;
+  correction_video_path: string | null;
+  is_published: boolean;
+  position: number;
+};
+
+type LessonDuplicateOptionRow = {
+  question_id: string;
+  text: string;
+  is_correct: boolean;
+  sort_order: number;
+};
+
+type LessonDuplicateQuizRow = {
+  id: string;
+  title: string;
+  description: string;
+  passing_score: number;
+  question_count: number;
+  time_limit_minutes: number;
+  is_published: boolean;
+};
+
+const DUPLICATE_QUESTION_COLUMNS = `id, lesson_id, video_id, question_type, prompt,
+  explanation_darija, explanation_spanish, category, difficulty, image_path,
+  correction_video_path, is_published, position, created_at`;
+
+function normalizeDuplicateLocale(value: unknown): DuplicateLocale {
+  return value === "es" || value === "fr" || value === "ar" ? value : "ar";
+}
+
+function duplicatedTitle(title: string, locale: DuplicateLocale) {
+  const suffix = DUPLICATE_TITLE_SUFFIXES[locale];
+  const trimmed = title.trim() || "?";
+  const base = trimmed.slice(0, Math.max(1, MAX_TITLE - suffix.length)).trimEnd();
+  return `${base || "?"}${suffix}`;
+}
+
+function storagePathExtension(path: string): string | null {
+  const withoutQuery = path.split(/[?#]/, 1)[0] ?? path;
+  const filename = withoutQuery.slice(withoutQuery.lastIndexOf("/") + 1);
+  const dot = filename.lastIndexOf(".");
+  if (dot <= 0 || dot === filename.length - 1) return null;
+  const extension = filename.slice(dot + 1).toLowerCase();
+  return /^[a-z0-9]{1,8}$/.test(extension) ? extension : null;
+}
+
+function duplicateVideoExtension(path: string, mimeType: string | null) {
+  const extension = storagePathExtension(path);
+  if (extension === "mp4" || extension === "webm") return extension;
+  return mimeType === "video/webm" ? "webm" : "mp4";
+}
+
+function duplicateImageExtension(path: string) {
+  const extension = storagePathExtension(path);
+  if (extension === "png" || extension === "jpg" || extension === "jpeg" || extension === "webp") {
+    return extension;
+  }
+  return "jpg";
+}
+
+function chunkItems<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/**
+ * Duplicates a lesson with its full content: metadata, sections, video,
+ * thumbnail, child videos, questions/options (and their stored media),
+ * vocabulary links and lesson quizzes. The copy always starts as a draft and
+ * gets fresh storage keys so it never shares mutable media with the source.
+ */
+export async function duplicateLesson(
+  lessonId: string,
+  locale?: string,
+): Promise<MutationResult<{ id: string }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) {
+    return { ok: false, error: "unauthorized" };
+  }
+  if (!isUuid(lessonId)) {
+    return { ok: false, error: "notFound" };
+  }
+
+  const duplicateLocale = normalizeDuplicateLocale(locale);
+  const client = getServiceClient();
+
+  try {
+    const { data: sourceLessonData, error: sourceLessonError } = await client
+      .from("lessons")
+      .select(
+        `id, course_id, unit_id, section_vocabulary, section_vocab_test, section_video,
+         section_quiz, section_exam, title, description, lesson_order, duration_seconds,
+         is_free, is_published, video_storage_path, video_mime_type, video_size_bytes,
+         video_original_name, video_upload_status, thumbnail_path`,
+      )
+      .eq("id", lessonId)
+      .maybeSingle();
+    throwIfError(sourceLessonError, "Failed to load lesson to duplicate");
+    if (!sourceLessonData) {
+      return { ok: false, error: "notFound" };
+    }
+    const source = sourceLessonData as LessonDuplicateSourceRow;
+
+    const [videoResult, lessonQuestionResult, quizResult, vocabularyLinkResult] = await Promise.all(
+      [
+        client
+          .from("videos")
+          .select(
+            `id, title, description, video_storage_path, video_mime_type, duration_seconds,
+           position, is_active, passing_score`,
+          )
+          .eq("lesson_id", lessonId)
+          .order("position", { ascending: true })
+          .order("created_at", { ascending: true }),
+        client
+          .from("questions")
+          .select(DUPLICATE_QUESTION_COLUMNS)
+          .eq("lesson_id", lessonId)
+          .order("position", { ascending: true })
+          .order("created_at", { ascending: true }),
+        client
+          .from("quizzes")
+          .select(
+            "id, title, description, passing_score, question_count, time_limit_minutes, is_published",
+          )
+          .eq("lesson_id", lessonId)
+          .order("created_at", { ascending: true }),
+        client.from("lesson_vocabulary").select("vocabulary_id").eq("lesson_id", lessonId),
+      ],
+    );
+    throwIfError(videoResult.error, "Failed to load lesson videos");
+    throwIfError(lessonQuestionResult.error, "Failed to load lesson questions");
+    throwIfError(quizResult.error, "Failed to load lesson quizzes");
+    throwIfError(vocabularyLinkResult.error, "Failed to load lesson vocabulary");
+
+    const sourceVideos = (videoResult.data ?? []) as LessonDuplicateVideoRow[];
+    const sourceQuizzes = (quizResult.data ?? []) as LessonDuplicateQuizRow[];
+    const vocabularyLinks = (vocabularyLinkResult.data ?? []) as Array<{
+      vocabulary_id: string;
+    }>;
+
+    const questionById = new Map<string, LessonDuplicateQuestionRow>();
+    for (const row of (lessonQuestionResult.data ?? []) as LessonDuplicateQuestionRow[]) {
+      questionById.set(row.id, row);
+    }
+
+    const sourceVideoIds = sourceVideos.map((video) => video.id);
+    for (const group of chunkItems(sourceVideoIds, 50)) {
+      const { data: videoQuestionData, error: videoQuestionError } = await client
+        .from("questions")
+        .select(DUPLICATE_QUESTION_COLUMNS)
+        .in("video_id", group)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: true });
+      throwIfError(videoQuestionError, "Failed to load lesson video questions");
+      for (const row of (videoQuestionData ?? []) as LessonDuplicateQuestionRow[]) {
+        questionById.set(row.id, row);
+      }
+    }
+    const sourceQuestions = Array.from(questionById.values());
+
+    const optionsByQuestion = new Map<string, LessonDuplicateOptionRow[]>();
+    for (const group of chunkItems(
+      sourceQuestions.map((question) => question.id),
+      80,
+    )) {
+      const { data: optionData, error: optionError } = await client
+        .from("question_options")
+        .select("question_id, text, is_correct, sort_order")
+        .in("question_id", group)
+        .order("sort_order", { ascending: true });
+      throwIfError(optionError, "Failed to load question options");
+      for (const row of (optionData ?? []) as LessonDuplicateOptionRow[]) {
+        const list = optionsByQuestion.get(row.question_id) ?? [];
+        list.push(row);
+        optionsByQuestion.set(row.question_id, list);
+      }
+    }
+
+    const quizQuestionsByQuiz = new Map<
+      string,
+      Array<{ question_id: string; sort_order: number }>
+    >();
+    const sourceQuizIds = sourceQuizzes.map((quiz) => quiz.id);
+    for (const group of chunkItems(sourceQuizIds, 50)) {
+      const { data: quizQuestionData, error: quizQuestionError } = await client
+        .from("quiz_questions")
+        .select("quiz_id, question_id, sort_order")
+        .in("quiz_id", group)
+        .order("sort_order", { ascending: true });
+      throwIfError(quizQuestionError, "Failed to load quiz questions");
+      for (const row of (quizQuestionData ?? []) as Array<{
+        quiz_id: string;
+        question_id: string;
+        sort_order: number;
+      }>) {
+        const list = quizQuestionsByQuiz.get(row.quiz_id) ?? [];
+        list.push({ question_id: row.question_id, sort_order: row.sort_order });
+        quizQuestionsByQuiz.set(row.quiz_id, list);
+      }
+    }
+
+    const newLessonId = randomUUID();
+    const now = new Date().toISOString();
+    const copyOperations: Array<{ fromPath: string; toPath: string }> = [];
+
+    const videoIdMap = new Map<string, string>();
+    for (const video of sourceVideos) {
+      videoIdMap.set(video.id, randomUUID());
+    }
+    const questionIdMap = new Map<string, string>();
+    for (const question of sourceQuestions) {
+      questionIdMap.set(question.id, randomUUID());
+    }
+    const quizIdMap = new Map<string, string>();
+    for (const quiz of sourceQuizzes) {
+      quizIdMap.set(quiz.id, randomUUID());
+    }
+
+    let lessonVideoPath: string | null = null;
+    let lessonVideoMimeType: string | null = null;
+    let lessonVideoSizeBytes: number | null = null;
+    let lessonVideoOriginalName: string | null = null;
+    let lessonVideoStatus: VideoUploadStatus = "missing";
+
+    if (
+      source.video_upload_status === "ready" &&
+      source.video_storage_path &&
+      !isGoogleDriveStoragePath(source.video_storage_path)
+    ) {
+      lessonVideoPath = `${source.course_id}/${newLessonId}/${randomUUID()}.${duplicateVideoExtension(
+        source.video_storage_path,
+        source.video_mime_type,
+      )}`;
+      lessonVideoMimeType = source.video_mime_type;
+      lessonVideoSizeBytes = source.video_size_bytes;
+      lessonVideoOriginalName = source.video_original_name;
+      lessonVideoStatus = "ready";
+      copyOperations.push({
+        fromPath: source.video_storage_path,
+        toPath: lessonVideoPath,
+      });
+    }
+
+    let thumbnailPath: string | null = null;
+    if (source.thumbnail_path) {
+      thumbnailPath = `${source.course_id}/${newLessonId}/thumb-${randomUUID()}.${duplicateImageExtension(
+        source.thumbnail_path,
+      )}`;
+      copyOperations.push({
+        fromPath: source.thumbnail_path,
+        toPath: thumbnailPath,
+      });
+    }
+
+    const videoRowsToInsert = sourceVideos.map((video) => {
+      const id = videoIdMap.get(video.id)!;
+      let nextPath: string | null = null;
+      let nextMimeType: string | null = video.video_mime_type;
+      if (video.video_storage_path) {
+        if (isGoogleDriveStoragePath(video.video_storage_path)) {
+          nextMimeType = null;
+        } else {
+          nextPath = `lesson-videos/${newLessonId}/${randomUUID()}.${duplicateVideoExtension(
+            video.video_storage_path,
+            video.video_mime_type,
+          )}`;
+          copyOperations.push({
+            fromPath: video.video_storage_path,
+            toPath: nextPath,
+          });
+        }
+      }
+      return {
+        id,
+        lesson_id: newLessonId,
+        title: video.title,
+        description: video.description,
+        video_storage_path: nextPath,
+        video_mime_type: nextMimeType,
+        duration_seconds: video.duration_seconds,
+        position: video.position,
+        is_active: video.is_active,
+        passing_score: video.passing_score,
+        created_at: now,
+        updated_at: now,
+      };
+    });
+
+    const questionRowsToInsert = sourceQuestions.map((question) => {
+      const id = questionIdMap.get(question.id)!;
+      let imagePath: string | null = question.image_path;
+      if (imagePath && !/^https?:\/\//i.test(imagePath)) {
+        imagePath = `question-images/${randomUUID()}.${duplicateImageExtension(imagePath)}`;
+        copyOperations.push({
+          fromPath: question.image_path!,
+          toPath: imagePath,
+        });
+      }
+
+      let correctionPath: string | null = question.correction_video_path;
+      if (
+        correctionPath &&
+        !/^https?:\/\//i.test(correctionPath) &&
+        !isGoogleDriveStoragePath(correctionPath)
+      ) {
+        correctionPath = `question-corrections/${id}/${randomUUID()}.${duplicateVideoExtension(
+          correctionPath,
+          null,
+        )}`;
+        copyOperations.push({
+          fromPath: question.correction_video_path!,
+          toPath: correctionPath,
+        });
+      }
+
+      return {
+        id,
+        lesson_id: question.lesson_id === lessonId ? newLessonId : null,
+        video_id: question.video_id ? (videoIdMap.get(question.video_id) ?? null) : null,
+        question_type: question.question_type,
+        prompt: question.prompt,
+        explanation_darija: question.explanation_darija,
+        explanation_spanish: question.explanation_spanish,
+        category: question.category,
+        difficulty: question.difficulty,
+        image_path: imagePath,
+        correction_video_path: correctionPath,
+        is_published: question.is_published,
+        position: question.position,
+        created_at: now,
+        updated_at: now,
+      };
+    });
+
+    const optionRowsToInsert = sourceQuestions.flatMap((question) => {
+      const questionId = questionIdMap.get(question.id)!;
+      return (optionsByQuestion.get(question.id) ?? []).map((option) => ({
+        id: randomUUID(),
+        question_id: questionId,
+        text: option.text,
+        is_correct: option.is_correct === true,
+        sort_order: option.sort_order,
+      }));
+    });
+
+    const vocabularyLinkRowsToInsert = vocabularyLinks.map((link) => ({
+      lesson_id: newLessonId,
+      vocabulary_id: link.vocabulary_id,
+    }));
+
+    const quizRowsToInsert = sourceQuizzes.map((quiz) => ({
+      id: quizIdMap.get(quiz.id)!,
+      title: duplicatedTitle(quiz.title, duplicateLocale),
+      description: quiz.description,
+      lesson_id: newLessonId,
+      passing_score: quiz.passing_score,
+      question_count: quiz.question_count,
+      time_limit_minutes: quiz.time_limit_minutes,
+      is_published: false,
+      created_at: now,
+      updated_at: now,
+    }));
+
+    const quizQuestionRowsToInsert = sourceQuizzes.flatMap((quiz) => {
+      const quizId = quizIdMap.get(quiz.id)!;
+      return (quizQuestionsByQuiz.get(quiz.id) ?? []).map((link) => ({
+        quiz_id: quizId,
+        question_id: questionIdMap.get(link.question_id) ?? link.question_id,
+        sort_order: link.sort_order,
+      }));
+    });
+
+    const copiedPaths: string[] = [];
+    const cleanupCopiedStorage = async () => {
+      if (copiedPaths.length === 0) return;
+      await deleteStorageObjects([...copiedPaths]).catch(() => undefined);
+    };
+
+    for (const operation of copyOperations) {
+      const copied = await copyStorageObject(operation);
+      if (!copied.ok) {
+        await cleanupCopiedStorage();
+        return { ok: false, error: "storageError" };
+      }
+      copiedPaths.push(copied.path);
+    }
+
+    let lessonInserted = false;
+    const insertedQuestionIds: string[] = [];
+    const insertedQuizIds: string[] = [];
+
+    try {
+      const { error: lessonInsertError } = await client.from("lessons").insert({
+        id: newLessonId,
+        course_id: source.course_id,
+        unit_id: source.unit_id,
+        title: duplicatedTitle(source.title, duplicateLocale),
+        description: source.description,
+        lesson_order: source.lesson_order,
+        duration_seconds: source.duration_seconds,
+        is_free: source.is_free,
+        is_published: false,
+        video_storage_path: lessonVideoPath,
+        video_mime_type: lessonVideoMimeType,
+        video_size_bytes: lessonVideoSizeBytes,
+        video_original_name: lessonVideoOriginalName,
+        video_upload_status: lessonVideoStatus,
+        thumbnail_path: thumbnailPath,
+        section_vocabulary: source.section_vocabulary !== false,
+        section_vocab_test: source.section_vocab_test !== false,
+        section_video: source.section_video !== false,
+        section_quiz: source.section_quiz !== false,
+        section_exam: source.section_exam !== false,
+        created_at: now,
+        updated_at: now,
+      });
+      throwIfError(lessonInsertError, "Failed to duplicate lesson");
+      lessonInserted = true;
+
+      if (videoRowsToInsert.length > 0) {
+        const { error } = await client.from("videos").insert(videoRowsToInsert);
+        throwIfError(error, "Failed to duplicate lesson videos");
+      }
+
+      if (questionRowsToInsert.length > 0) {
+        const { error } = await client.from("questions").insert(questionRowsToInsert);
+        throwIfError(error, "Failed to duplicate lesson questions");
+        insertedQuestionIds.push(...questionRowsToInsert.map((row) => row.id));
+      }
+
+      if (optionRowsToInsert.length > 0) {
+        const { error } = await client.from("question_options").insert(optionRowsToInsert);
+        throwIfError(error, "Failed to duplicate question options");
+      }
+
+      if (vocabularyLinkRowsToInsert.length > 0) {
+        const { error } = await client.from("lesson_vocabulary").insert(vocabularyLinkRowsToInsert);
+        throwIfError(error, "Failed to duplicate lesson vocabulary");
+      }
+
+      if (quizRowsToInsert.length > 0) {
+        const { error } = await client.from("quizzes").insert(quizRowsToInsert);
+        throwIfError(error, "Failed to duplicate lesson quizzes");
+        insertedQuizIds.push(...quizRowsToInsert.map((row) => row.id));
+      }
+
+      if (quizQuestionRowsToInsert.length > 0) {
+        const { error } = await client.from("quiz_questions").insert(quizQuestionRowsToInsert);
+        throwIfError(error, "Failed to duplicate quiz questions");
+      }
+
+      await writeLessonAudit(admin.id, AUDIT_ACTIONS.lessonDuplicated, newLessonId, {
+        sourceLessonId: lessonId,
+        videos: videoRowsToInsert.length,
+        questions: questionRowsToInsert.length,
+        quizzes: quizRowsToInsert.length,
+      });
+      return { ok: true, id: newLessonId };
+    } catch {
+      try {
+        for (const group of chunkItems(insertedQuestionIds, 50)) {
+          await client.from("questions").delete().in("id", group);
+        }
+        for (const group of chunkItems(insertedQuizIds, 50)) {
+          await client.from("quizzes").delete().in("id", group);
+        }
+        if (lessonInserted) {
+          await client.from("lessons").delete().eq("id", newLessonId);
+        }
+      } catch {
+        // Best-effort rollback of the partial duplicate.
+      }
+      await cleanupCopiedStorage();
+      return { ok: false, error: "unexpected" };
+    }
   } catch {
     return { ok: false, error: "unexpected" };
   }

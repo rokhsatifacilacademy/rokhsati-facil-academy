@@ -5,8 +5,10 @@ import {
   ArrowUpRight,
   CircleAlert,
   Clock3,
+  Copy,
   Eye,
   Film,
+  LoaderCircle,
   Lock,
   Pencil,
   RefreshCw,
@@ -37,7 +39,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
-import { removeLessonVideoAction, setLessonAccessAction } from "@/app/actions/admin";
+import {
+  duplicateLessonAction,
+  removeLessonVideoAction,
+  setLessonAccessAction,
+} from "@/app/actions/admin";
 import type { AdminLesson } from "@/lib/data/academy";
 import { formatBytes, formatDateTime, formatDuration } from "@/lib/format";
 
@@ -71,6 +77,7 @@ function AdminVideoLibrary({ locale, lessons, maxVideoBytes }: AdminVideoLibrary
   const [statusFilter, setStatusFilter] = React.useState<"all" | "ready" | "missing">("all");
   const [uploadingId, setUploadingId] = React.useState<string | null>(null);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = React.useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = React.useState<AdminLesson | null>(null);
   const [removing, setRemoving] = React.useState(false);
 
@@ -110,6 +117,25 @@ function AdminVideoLibrary({ locale, lessons, maxVideoBytes }: AdminVideoLibrary
       toast.error(t("lessons.errors.unexpected"));
     } finally {
       setPendingId(null);
+    }
+  };
+
+  const handleDuplicate = async (lesson: AdminLesson) => {
+    if (duplicatingId) return;
+    setDuplicatingId(lesson.id);
+    try {
+      const result = await duplicateLessonAction(lesson.id, locale);
+      if (!result.ok) {
+        toast.error(t(errorMessageKey(result.error) as never));
+        return;
+      }
+      toast.success(t("videos.duplicateSuccess"));
+      router.refresh();
+    } catch (error) {
+      unstable_rethrow(error);
+      toast.error(t("lessons.errors.unexpected"));
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -216,6 +242,7 @@ function AdminVideoLibrary({ locale, lessons, maxVideoBytes }: AdminVideoLibrary
           {filtered.map((lesson) => {
             const isUploading = uploadingId === lesson.id;
             const isPending = pendingId === lesson.id;
+            const isDuplicating = duplicatingId === lesson.id;
             const thumbnailUrl = lesson.hasThumbnail
               ? `/api/lessons/${encodeURIComponent(lesson.id)}/thumbnail?v=${encodeURIComponent(lesson.updatedAt)}`
               : null;
@@ -336,6 +363,22 @@ function AdminVideoLibrary({ locale, lessons, maxVideoBytes }: AdminVideoLibrary
                           <Pencil className="size-3.5" aria-hidden="true" />
                           <span>{t("videos.editLesson")}</span>
                         </Link>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={duplicatingId !== null}
+                          onClick={() => void handleDuplicate(lesson)}
+                        >
+                          {isDuplicating ? (
+                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Copy className="size-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isDuplicating ? t("videos.duplicating") : t("videos.duplicate")}
+                          </span>
+                        </Button>
                         <Link
                           href={`/courses/${lesson.id}`}
                           className={buttonVariants({ variant: "ghost", size: "sm" })}

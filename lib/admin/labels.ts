@@ -14,6 +14,7 @@ export const AUDIT_ACTION_LABEL_KEYS: Record<string, string> = {
   "course.deleted": "audit.actions.courseDeleted",
   "course.thumbnail_updated": "audit.actions.courseThumbnailUpdated",
   "lesson.created": "audit.actions.lessonCreated",
+  "lesson.duplicated": "audit.actions.lessonDuplicated",
   "lesson.updated": "audit.actions.lessonUpdated",
   "lesson.deleted": "audit.actions.lessonDeleted",
   "lesson.published": "audit.actions.lessonPublished",

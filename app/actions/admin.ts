@@ -8,6 +8,7 @@ import {
   deleteCourse,
   deleteLesson,
   deleteUnit,
+  duplicateLesson,
   removeCourseThumbnail,
   removeLessonVideo,
   reorderCourses,
@@ -33,6 +34,7 @@ import {
   type VideoInput,
   type VideoMutationResult,
 } from "@/lib/data/video-lessons";
+import { resolveLocale } from "@/lib/locale";
 import { updateAdminProfile } from "@/lib/services/profile";
 import {
   setUserAccountStatus,
@@ -620,6 +622,16 @@ export async function removeLessonVideoAction(
   if (!admin) return { ok: false, error: "unauthorized" };
   if (!isUuidLike(String(lessonId))) return { ok: false, error: "notFound" };
   return removeLessonVideo(String(lessonId));
+}
+
+export async function duplicateLessonAction(
+  lessonId: string,
+  locale?: string,
+): Promise<MutationResult<{ id: string }>> {
+  const admin = await getActiveAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isUuidLike(String(lessonId))) return { ok: false, error: "notFound" };
+  return duplicateLesson(String(lessonId), resolveLocale(locale));
 }
 
 export async function removeCourseThumbnailAction(courseId: string): Promise<MutationResult> {

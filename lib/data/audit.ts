@@ -17,6 +17,7 @@ export const AUDIT_ACTIONS = {
   courseDeleted: "course.deleted",
   courseThumbnailUpdated: "course.thumbnail_updated",
   lessonCreated: "lesson.created",
+  lessonDuplicated: "lesson.duplicated",
   lessonUpdated: "lesson.updated",
   lessonDeleted: "lesson.deleted",
   lessonPublished: "lesson.published",
