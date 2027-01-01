@@ -1,0 +1,42 @@
+{
+  "agent": "qa-testing-engineer",
+  "run_id": "run-standalone-qa",
+  "task": "Force a full page refresh when a user switches to another course video/lesson instead of client-side redirect/navigation.",
+  "status": "blocked",
+  "verdict": "blocked_pending_frontend_engineer",
+  "blocker": "QA edit scope is limited to test files/directories, test configs, and QA artifacts. Source-code edits are denied by the runtime permissions (edit attempts on components/public/lesson-playlist-sidebar.tsx returned 'Permission denied: edit'). Per RULES/WORKFLOW, the QA agent did not bypass the restriction.",
+  "recommended_assignee": "frontend-engineer",
+  "requested_behavior": "Whenever a user selects a different lesson/video (playlist sidebar, next-video card, quiz next-video CTA, course browser lesson tiles/chapters), navigate with a full document load instead of next-intl Link / router.push client-side navigation.",
+  "confirmed_current_behavior_static_only": [
+    "components/public/lesson-playlist-sidebar.tsx:16,197-203 uses next-intl Link href=/courses/{id} (client-side navigation).",
+    "components/public/video-quiz-section.tsx:17,516-520 renders nextLessonHref via next-intl Link (client-side navigation).",
+    "app/[locale]/(public)/courses/[lessonId]/page.tsx:15,324-330 next-lesson card uses next-intl Link (client-side navigation).",
+    "components/public/course-browser.tsx:9,595-602 chapter lesson rows use next-intl Link; components/public/course-browser.tsx:677 uses router.push('/courses/{id}') for lesson tiles (client-side redirect).",
+    "app/[locale]/(public)/courses/page.tsx:219-229 lesson watch CTA uses next-intl Link.",
+    "app/[locale]/student/lessons/page.tsx:198-214 lesson watch links use next-intl Link.",
+    "components/student/student-dashboard.tsx:245-257 video-lesson watch link uses next-intl Link."
+  ],
+  "implementation_plan": [
+    "Use plain <a href={...}> elements (or window.location.assign for the button-based LessonTile) so the browser performs a hard navigation/full reload.",
+    "Build locale-prefixed hrefs with getPathname({ href, locale }) from '@/i18n/navigation' so ar/es/fr prefixes stay correct.",
+    "Client components (lesson-playlist-sidebar.tsx, video-quiz-section.tsx, course-browser.tsx): get locale from useLocale() in next-intl and add getPathname import; in course-browser replace useRouter()/router.push with window.location.assign(getPathname(...)).",
+    "Server components (courses/[lessonId]/page.tsx, courses/page.tsx, student/lessons/page.tsx, student-dashboard.tsx): use the already available typed locale from getLocale()/params or pass locale into helper components, and render plain <a> with getPathname.",
+    "Only video/lesson switch links need conversion; non-video links (back buttons, auth, tests) can remain Link.",
+    "Preserve the existing uncommitted change in components/public/video-quiz-section.tsx (CorrectionVideo, buildDriveAutoplayUrl, notifyMediaPlay/onOtherMediaPlay, dismissedCorrectionKey). Only adjust the nextLessonHref anchor and imports there."
+  ],
+  "unused_components_noted": [
+    "components/public/lesson-video-player.tsx and components/student/lesson-video-player.tsx are not imported anywhere (grep found definitions only).",
+    "components/student/video-quiz.tsx is not imported anywhere; its Link at line 417 is not part of the active watch page."
+  ],
+  "qa_verification_status": "Not verifiable yet",
+  "qa_verification_reason": "No code change was possible from QA scope; additionally package.json has no test runner/test script and zero test files exist, so no automated test can be added or executed before the frontend fix lands.",
+  "commands_run": [
+    {
+      "command": "edit components/public/lesson-playlist-sidebar.tsx (multiple calls)",
+      "status": "blocked",
+      "output": "Permission denied: edit"
+    }
+  ],
+  "next_specialist": "frontend-engineer",
+  "follow_up_after_fix": "QA should re-inspect the changed files, add a deterministic test when a test runner exists, and verify full-page navigation behavior (document reload on lesson switch) without production data."
+}

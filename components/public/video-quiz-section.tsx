@@ -15,6 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "@/i18n/navigation";
+import { notifyMediaPlay, onOtherMediaPlay } from "@/lib/media-coordinator";
 import { cn } from "@/lib/utils";
 
 type StudentQuestion = {
@@ -126,6 +127,75 @@ const COPY = {
   },
 } as const;
 
+function buildDriveAutoplayUrl(url: string): string {
+  const [base, hash] = url.split("#", 2);
+  if (!base || /[?&]autoplay=/i.test(base)) return url;
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}autoplay=1${hash ? `#${hash}` : ""}`;
+}
+
+function CorrectionVideo({ url, title }: { url: string; title: string }) {
+  const isDrive = url.includes("drive.google.com");
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const iframeRef = React.useRef<HTMLIFrameElement>(null);
+
+  React.useLayoutEffect(() => {
+    const sourceId = "quiz-correction-video";
+    const iframe = iframeRef.current;
+    const stop = () => {
+      const video = videoRef.current;
+      if (video) {
+        video.pause();
+      }
+      if (iframe) {
+        iframe.src = "about:blank";
+      }
+    };
+
+    if (iframe) {
+      iframe.src = buildDriveAutoplayUrl(url);
+    }
+
+    // Stop the lesson player as soon as this correction video opens so both
+    // audio tracks can never play at the same time.
+    notifyMediaPlay(sourceId);
+    const unsubscribe = onOtherMediaPlay(sourceId, stop);
+
+    return () => {
+      unsubscribe();
+      if (iframe) {
+        iframe.src = "about:blank";
+      }
+    };
+  }, [url]);
+
+  if (isDrive) {
+    return (
+      <iframe
+        ref={iframeRef}
+        src={buildDriveAutoplayUrl(url)}
+        title={title}
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
+        className="size-full border-0"
+      />
+    );
+  }
+
+  return (
+    <video
+      ref={videoRef}
+      controls
+      playsInline
+      preload="metadata"
+      autoPlay
+      src={url}
+      className="size-full object-contain"
+      aria-label={title}
+    />
+  );
+}
+
 type VideoQuizSectionProps = {
   locale?: string;
   videoId?: string | null;
@@ -157,12 +227,19 @@ export function VideoQuizSection({
   const [submitting, setSubmitting] = React.useState(false);
   const [result, setResult] = React.useState<QuizSubmitResponse | null>(null);
   const [reviewIndex, setReviewIndex] = React.useState(0);
+  const [dismissedCorrectionKey, setDismissedCorrectionKey] = React.useState<string | null>(null);
 
   const reviewed = result ? result.answers[reviewIndex] : null;
   const autoPlayCorrectionUrl =
     reviewed && !reviewed.isCorrect && reviewed.correctionVideoUrl
       ? reviewed.correctionVideoUrl
       : null;
+  const autoPlayCorrectionKey =
+    result && autoPlayCorrectionUrl
+      ? `${result.attemptId}-${reviewed?.questionId ?? reviewIndex}`
+      : null;
+  const correctionDialogOpen =
+    autoPlayCorrectionKey !== null && dismissedCorrectionKey !== autoPlayCorrectionKey;
 
   const questionsEndpoint = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}/questions`
@@ -372,13 +449,18 @@ export function VideoQuizSection({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => {}}
+                  onClick={() => setDismissedCorrectionKey(null)}
                   className="w-fit gap-2 text-primary"
                 >
                   <PlayCircle className="size-4" aria-hidden="true" />
                   <span>{c.correctionVideo}</span>
                 </Button>
-                <Dialog open={!!autoPlayCorrectionUrl} onOpenChange={() => {}}>
+                <Dialog
+                  open={correctionDialogOpen}
+                  onOpenChange={(open) => {
+                    setDismissedCorrectionKey(open ? null : autoPlayCorrectionKey);
+                  }}
+                >
                   <DialogContent className="max-w-3xl gap-3 p-4 sm:p-6">
                     <DialogHeader>
                       <DialogTitle className="flex items-center gap-2 text-h3">
@@ -387,30 +469,11 @@ export function VideoQuizSection({
                       </DialogTitle>
                     </DialogHeader>
                     <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
-                      {reviewed.correctionVideoUrl.includes("drive.google.com") ? (
-                        <iframe
-                          key={reviewed.questionId}
-                          src={
-                            reviewed.correctionVideoUrl.includes("?")
-                              ? `${reviewed.correctionVideoUrl}&autoplay=1`
-                              : `${reviewed.correctionVideoUrl}?autoplay=1`
-                          }
-                          title={c.correctionVideo}
-                          allow="autoplay; fullscreen; picture-in-picture"
-                          allowFullScreen
-                          className="size-full border-0"
-                        />
-                      ) : (
-                        <video
-                          key={reviewed.questionId}
-                          controls
-                          playsInline
-                          preload="metadata"
-                          autoPlay
-                          src={reviewed.correctionVideoUrl}
-                          className="size-full object-contain"
-                        />
-                      )}
+                      <CorrectionVideo
+                        key={reviewed.questionId}
+                        url={reviewed.correctionVideoUrl}
+                        title={c.correctionVideo}
+                      />
                     </div>
                   </DialogContent>
                 </Dialog>
